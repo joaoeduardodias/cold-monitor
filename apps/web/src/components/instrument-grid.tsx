@@ -4,6 +4,7 @@ import type { Instrument } from '@/components/instrument-grid.types'
 import { useInstrumentGrid } from '@/hooks/use-instrument-grid'
 
 import { InstrumentCard } from './instrument-card'
+import { InstrumentCardSkeleton } from './instrument-card-skeleton'
 
 type InstrumentGridProps = {
   organizationId: string
@@ -16,6 +17,7 @@ type InstrumentGridContentProps = {
   hasCommunicationFailures: boolean
   orgSlug: string
   isCommunicationFailure: (instrument: Instrument) => boolean
+  instrumentCount?: number
 }
 
 export function InstrumentGridContent({
@@ -24,9 +26,17 @@ export function InstrumentGridContent({
   hasCommunicationFailures,
   isCommunicationFailure,
   orgSlug,
+  instrumentCount = 0,
 }: InstrumentGridContentProps) {
   if (loading) {
-    return <div className="flex justify-center p-12">Carregando dados...</div>
+    const skeletonCount = instruments.length || instrumentCount
+    return (
+      <div className="grid min-w-72 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {Array.from({ length: skeletonCount }).map((_, i) => (
+          <InstrumentCardSkeleton key={i} />
+        ))}
+      </div>
+    )
   }
 
   return (

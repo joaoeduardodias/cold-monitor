@@ -20,6 +20,7 @@ type OrganizationMonitoringProps = {
   organizationId: string
   organizationSlug: string
   canManageOrganization?: boolean
+  instrumentCount?: number
 }
 
 function EmptyMonitoringState({
@@ -144,6 +145,7 @@ export function OrganizationMonitoring({
   organizationId,
   organizationSlug,
   canManageOrganization = false,
+  instrumentCount = 0,
 }: OrganizationMonitoringProps) {
   const {
     instruments,
@@ -173,6 +175,7 @@ export function OrganizationMonitoring({
           hasCommunicationFailures={hasCommunicationFailures}
           isCommunicationFailure={isCommunicationFailure}
           orgSlug={organizationSlug}
+          instrumentCount={instrumentCount}
         />
       </div>
       <AlertsPanel

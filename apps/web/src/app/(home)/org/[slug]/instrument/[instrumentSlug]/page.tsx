@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -116,39 +115,37 @@ export default async function InstrumentPage({
           <InstrumentPageTabs
             showHistoryTab={canReadHistory}
             realtime={
-              <Card>
-                <CardHeader>
-                  <CardTitle>
+              <div className="space-y-4">
+                <div>
+                  <h2 className="text-lg font-semibold">
                     {canControlInstrument
                       ? 'Monitoramento e Controle em Tempo Real'
                       : 'Monitoramento em Tempo Real'}
-                  </CardTitle>
-                  <CardDescription>
+                  </h2>
+                  <p className="text-muted-foreground text-sm">
                     {canControlInstrument
                       ? 'Visualização dos sensores e controles operacionais'
                       : 'Visualização dos sensores e status operacionais'}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <RealtimeGauges
-                    id={instrument.id}
-                    orgSlug={slug}
-                    organizationId={organization.id}
-                    model={instrument.model}
-                    instrumentType={instrument.type}
-                    minValue={instrument.minValue}
-                    maxValue={instrument.maxValue}
-                    initialValue={currentValue}
-                    initialLastUpdated={lastUpdated}
-                    initialSetpoint={initialSetpoint}
-                    initialDifferential={initialDifferential}
-                    initialDefrost={operationalStatus === 'defrosting'}
-                    initialFan={Boolean(instrument.isFan)}
-                    operationalStatus={operationalStatus}
-                    canControlInstrument={canControlInstrument}
-                  />
-                </CardContent>
-              </Card>
+                  </p>
+                </div>
+                <RealtimeGauges
+                  id={instrument.id}
+                  orgSlug={slug}
+                  organizationId={organization.id}
+                  model={instrument.model}
+                  instrumentType={instrument.type}
+                  minValue={instrument.minValue}
+                  maxValue={instrument.maxValue}
+                  initialValue={currentValue}
+                  initialLastUpdated={lastUpdated}
+                  initialSetpoint={initialSetpoint}
+                  initialDifferential={initialDifferential}
+                  initialDefrost={operationalStatus === 'defrosting'}
+                  initialFan={Boolean(instrument.isFan)}
+                  operationalStatus={operationalStatus}
+                  canControlInstrument={canControlInstrument}
+                />
+              </div>
             }
             history={
               <Card>

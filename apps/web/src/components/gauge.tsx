@@ -11,6 +11,39 @@ interface GaugeProps {
   size?: number
 }
 
+const START_ANGLE = -135
+const TOTAL_ARC = 270
+
+function polarPoint(cx: number, cy: number, r: number, angleDeg: number) {
+  const rad = (angleDeg * Math.PI) / 180
+  return {
+    x: cx + r * Math.sin(rad),
+    y: cy - r * Math.cos(rad),
+  }
+}
+
+function arcPath(
+  cx: number,
+  cy: number,
+  r: number,
+  from: number,
+  to: number,
+): string {
+  const p1 = polarPoint(cx, cy, r, from)
+  const p2 = polarPoint(cx, cy, r, to)
+  const sweep = to - from
+  return [
+    `M ${p1.x.toFixed(3)} ${p1.y.toFixed(3)}`,
+    `A ${r} ${r} 0 ${sweep > 180 ? 1 : 0} 1 ${p2.x.toFixed(3)} ${p2.y.toFixed(3)}`,
+  ].join(' ')
+}
+
+const STATUS_COLORS = {
+  normal: { arc: '#10b981', track: '#d1fae5', glow: '#10b98150' },
+  warning: { arc: '#f59e0b', track: '#fef3c7', glow: '#f59e0b50' },
+  critical: { arc: '#ef4444', track: '#fecaca', glow: '#ef444450' },
+} as const
+
 export function Gauge({
   value,
   min,
@@ -19,116 +52,113 @@ export function Gauge({
   type,
   size = 120,
 }: GaugeProps) {
-  const [animatedValue, setAnimatedValue] = useState(min)
-  const [isAnimating, setIsAnimating] = useState(false)
+  const [animated, setAnimated] = useState(min)
+  const [pulse, setPulse] = useState(false)
 
   useEffect(() => {
-    setIsAnimating(true)
-    const timer = setTimeout(() => {
-      setAnimatedValue(value)
-    }, 200)
-
-    const endTimer = setTimeout(() => {
-      setIsAnimating(false)
-    }, 1200)
-
+    setPulse(true)
+    const t1 = setTimeout(() => setAnimated(value), 200)
+    const t2 = setTimeout(() => setPulse(false), 1200)
     return () => {
-      clearTimeout(timer)
-      clearTimeout(endTimer)
+      clearTimeout(t1)
+      clearTimeout(t2)
     }
   }, [value])
 
-  // Calcular o percentual (0-100)
-  const percentage = Math.max(
-    0,
-    Math.min(100, ((animatedValue - min) / (max - min)) * 100),
-  )
-
-  // Cores baseadas no status
-  const getColors = () => {
-    switch (status) {
-      case 'normal':
-        return {
-          primary: '#10b981', // green-500
-          secondary: '#d1fae5', // green-100
-          background: '#f0fdf4', // green-50
-        }
-      case 'warning':
-        return {
-          primary: '#f59e0b', // yellow-500
-          secondary: '#fef3c7', // yellow-100
-          background: '#fffbeb', // yellow-50
-        }
-      case 'critical':
-        return {
-          primary: '#ef4444', // red-500
-          secondary: '#fecaca', // red-100
-          background: '#fef2f2', // red-50
-        }
-      default:
-        return {
-          primary: '#6b7280', // gray-500
-          secondary: '#e5e7eb', // gray-200
-          background: '#f9fafb', // gray-50
-        }
-    }
+  const pct = Math.max(0, Math.min(1, (animated - min) / (max - min)))
+  const colors = STATUS_COLORS[status] ?? {
+    arc: '#6b7280',
+    track: '#e5e7eb',
+    glow: '#6b728050',
   }
 
-  const colors = getColors()
-  const radius = (size - 20) / 2
-  const centerX = size / 2
-  const centerY = size / 2
-  const strokeWidth = 8
-  const circumference = 2 * Math.PI * radius
-  const strokeDasharray = circumference
-  const strokeDashoffset = circumference - (percentage / 100) * circumference
+  const sw = Math.max(6, Math.round(size / 36))
+  const r = size / 2 - sw - 4
+  const cx = size / 2
+  const cy = size / 2
+
+  const track = arcPath(cx, cy, r, START_ANGLE, START_ANGLE + TOTAL_ARC)
+  const progress = pct > 0 ? arcPath(cx, cy, r, START_ANGLE, START_ANGLE + pct * TOTAL_ARC) : null
+
+  const showLabels = size >= 150
+  const labelR = r + sw + (size >= 200 ? 14 : 8)
+  const minPt = polarPoint(cx, cy, labelR, START_ANGLE)
+  const maxPt = polarPoint(cx, cy, labelR, START_ANGLE + TOTAL_ARC)
+  const labelFontSize = Math.round(size * 0.07)
+
+  const unit = type === 'TEMPERATURE' ? '°C' : 'kPa'
+  const valueFontSize = Math.round(size * 0.22)
+  const unitFontSize = Math.round(size * 0.12)
 
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <svg
         width={size}
         height={size}
-        className="-rotate-90 transform"
-        style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.1))' }}
+        viewBox={`0 0 ${size} ${size}`}
+        style={{ filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.08))' }}
       >
-        <circle
-          cx={centerX}
-          cy={centerY}
-          r={radius}
+        {/* Track */}
+        <path
+          d={track}
           fill="none"
-          stroke={colors.secondary}
-          strokeWidth={strokeWidth}
-          className="opacity-30"
-        />
-        <circle
-          cx={centerX}
-          cy={centerY}
-          r={radius}
-          fill="none"
-          stroke={colors.primary}
-          strokeWidth={strokeWidth}
+          stroke={colors.track}
+          strokeWidth={sw}
           strokeLinecap="round"
-          strokeDasharray={strokeDasharray}
-          strokeDashoffset={strokeDashoffset}
-          className={`transition-all duration-1000 ease-out ${isAnimating ? 'animate-pulse' : ''}`}
-          style={{
-            filter: `drop-shadow(0 0 6px ${colors.primary}40)`,
-          }}
         />
+
+        {/* Value arc */}
+        {progress && (
+          <path
+            d={progress}
+            fill="none"
+            stroke={colors.arc}
+            strokeWidth={sw}
+            strokeLinecap="round"
+            className={`transition-all duration-1000 ease-out ${pulse ? 'opacity-75' : 'opacity-100'}`}
+            style={{ filter: `drop-shadow(0 0 ${Math.round(sw / 2)}px ${colors.glow})` }}
+          />
+        )}
+
+        {/* Min / Max labels */}
+        {showLabels && (
+          <>
+            <text
+              x={minPt.x}
+              y={minPt.y + labelFontSize * 0.35}
+              textAnchor="middle"
+              fontSize={labelFontSize}
+              className="fill-muted-foreground"
+            >
+              {min}
+            </text>
+            <text
+              x={maxPt.x}
+              y={maxPt.y + labelFontSize * 0.35}
+              textAnchor="middle"
+              fontSize={labelFontSize}
+              className="fill-muted-foreground"
+            >
+              {max}
+            </text>
+          </>
+        )}
       </svg>
 
-      <div className="absolute inset-0 flex items-center justify-center">
-        <div className="text-center">
-          <div
-            className={`text-xl font-bold transition-all duration-500 ${isAnimating ? 'scale-110' : 'scale-100'}`}
-            style={{ color: colors.primary }}
-          >
-            {animatedValue.toFixed(1)}
-          </div>
-          <div className="text-muted-foreground text-xs font-medium">
-            {type === 'TEMPERATURE' ? '°C' : ' Bar'}
-          </div>
-        </div>
+      {/* Center value */}
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+        <span
+          className={`font-bold tabular-nums leading-none transition-transform duration-500 ${pulse ? 'scale-110' : 'scale-100'}`}
+          style={{ fontSize: valueFontSize, color: colors.arc }}
+        >
+          {animated.toFixed(1)}
+        </span>
+        <span
+          className="text-muted-foreground font-medium leading-none"
+          style={{ fontSize: unitFontSize }}
+        >
+          {unit}
+        </span>
       </div>
     </div>
   )

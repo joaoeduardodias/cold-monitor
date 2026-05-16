@@ -198,15 +198,12 @@ app.whenReady().then(async () => {
 
   await hydrateAuthFromDeviceConfig()
 
+  // Always reset running state on startup — sending must be explicitly started by the user
+  store.set('isRunning', false)
+
   createTray()
   createWindow()
-
-  const config = getCollectorConfig()
-  const running = !!store.get('isRunning')
-
-  if (running && config) void startAppCollector()
-
-  setTray(running)
+  setTray(false)
 })
 
 app.on('window-all-closed', (e: Electron.Event) => e.preventDefault())

@@ -1,7 +1,6 @@
 {
   "extends": "@cold-monitor/ts-config/nextjs.json",
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": {
       "@/*": [
         "./src/*"

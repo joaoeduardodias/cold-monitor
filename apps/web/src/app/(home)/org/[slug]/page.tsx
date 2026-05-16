@@ -36,6 +36,7 @@ export default async function HomeOrg({
           organizationId={organization.id}
           organizationSlug={slug}
           canManageOrganization={canManageOrganization}
+          instrumentCount={instruments.length}
         />
       </main>
     </>

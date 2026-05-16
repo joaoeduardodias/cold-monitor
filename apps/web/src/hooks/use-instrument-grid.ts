@@ -107,10 +107,12 @@ export function useInstrumentGrid({
   organizationSlug,
 }: UseInstrumentGridParams) {
   const [instruments, setInstruments] = useState<Instrument[]>([])
-  const [loading, setLoading] = useState(true)
+  const [httpLoading, setHttpLoading] = useState(true)
+  const [wsHasData, setWsHasData] = useState(false)
   const [wsConnectedAt, setWsConnectedAt] = useState<number | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
 
+  const wsHasDataRef = useRef(false)
   const pushEnabledRef = useRef(true)
   const hasShownLoadErrorRef = useRef(false)
   const alertStatusByInstrumentRef = useRef<Map<string, InstrumentStatus>>(
@@ -165,7 +167,7 @@ export function useInstrumentGrid({
         }
       } finally {
         if (isMounted) {
-          setLoading(false)
+          setHttpLoading(false)
         }
       }
     }
@@ -238,6 +240,10 @@ export function useInstrumentGrid({
 
   const handleDashboardMessage = useCallback((message: DashboardWsMessage) => {
     if (message.type === 'INSTRUMENT_VALUES') {
+      if (!wsHasDataRef.current) {
+        wsHasDataRef.current = true
+        setWsHasData(true)
+      }
       setWsConnectedAt(Date.now())
       setInstruments((prev) => {
         const prevById = new Map(
@@ -299,6 +305,10 @@ export function useInstrumentGrid({
     }
 
     if (message.type === 'INSTRUMENT_UPDATE') {
+      if (!wsHasDataRef.current) {
+        wsHasDataRef.current = true
+        setWsHasData(true)
+      }
       setWsConnectedAt(Date.now())
       setInstruments((prev) =>
         prev.map((instrument) => {
@@ -335,6 +345,19 @@ export function useInstrumentGrid({
     }
   }, [])
 
+  useEffect(() => {
+    if (httpLoading || instruments.length === 0 || wsHasData) return
+
+    const timer = window.setTimeout(() => {
+      if (!wsHasDataRef.current) {
+        wsHasDataRef.current = true
+        setWsHasData(true)
+      }
+    }, 5000)
+
+    return () => window.clearTimeout(timer)
+  }, [httpLoading, instruments.length, wsHasData])
+
   const { connected } = useDashboardWs({
     organizationId,
     onMessage: handleDashboardMessage,
@@ -361,6 +384,8 @@ export function useInstrumentGrid({
     () => instruments.some((instrument) => isCommunicationFailure(instrument)),
     [instruments, isCommunicationFailure],
   )
+
+  const loading = httpLoading || (instruments.length > 0 && !wsHasData)
 
   return {
     instruments,

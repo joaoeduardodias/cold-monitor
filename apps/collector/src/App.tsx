@@ -60,7 +60,7 @@ export default function App() {
   })
 
   const [savedConfig, setSavedConfig] = useState<SavedConfig>()
-  const [status, setStatus] = useState<Status>('idle')
+  const [status, setStatus] = useState<Status>('stopped')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [showStopAuthModal, setShowStopAuthModal] = useState(false)

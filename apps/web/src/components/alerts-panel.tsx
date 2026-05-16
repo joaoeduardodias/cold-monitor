@@ -97,7 +97,7 @@ export function AlertsPanel({
   instruments,
   loading,
 }: AlertsPanelProps) {
-  const [isOpen, setIsOpen] = useState(true)
+  const [isOpen, setIsOpen] = useState(false)
   const [filter, setFilter] = useState<AlertFilter>('all')
   const [isPersisting, setIsPersisting] = useState(false)
   const [readSignatureByInstrument, setReadSignatureByInstrument] = useState<
