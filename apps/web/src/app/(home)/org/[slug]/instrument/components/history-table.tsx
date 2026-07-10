@@ -712,6 +712,21 @@ export function HistoryTable({
     const svgEl = chartRef.current?.querySelector('svg')
     const svgString = svgEl ? new XMLSerializer().serializeToString(svgEl) : ''
 
+    // Escapes any value interpolated into the report's innerHTML. Prevents
+    // stored XSS from user-controlled fields (org/instrument names, etc.).
+    const escapeHtml = (value: string | number) =>
+      String(value).replace(
+        /[&<>"']/g,
+        (char) =>
+          ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;',
+          })[char] ?? char,
+      )
+
     const isPressure = instrumentType === 'PRESSURE'
     const metricLabel = isPressure ? 'Pressão' : 'Temp.'
     const metricUnit = isPressure ? 'kPa' : '°C'
@@ -744,14 +759,14 @@ export function HistoryTable({
 
       const headers = Array.from(
         { length: cols },
-        () => `<th>Hora</th><th>${metricLabel}</th>`,
+        () => `<th>Hora</th><th>${escapeHtml(metricLabel)}</th>`,
       ).join('')
 
       const bodyRows = Array.from({ length: PRINT_ROWS }, (_, rowIdx) => {
         const cells = Array.from({ length: cols }, (__, colIdx) => {
           const r = chunk[colIdx * PRINT_ROWS + rowIdx]
           if (!r) return '<td></td><td></td>'
-          return `<td>${r.compactTimestamp}</td><td style="${valueStyle(r.status)}">${formatVal(r)}</td>`
+          return `<td>${escapeHtml(r.compactTimestamp)}</td><td style="${valueStyle(r.status)}">${escapeHtml(formatVal(r))}</td>`
         }).join('')
         return `<tr>${cells}</tr>`
       }).join('')
@@ -779,9 +794,9 @@ export function HistoryTable({
     const overlay = document.createElement('div')
     overlay.id = 'rpt-overlay'
     overlay.innerHTML = `
-      <h1>${organizationName}</h1>
-      <h2>${instrumentName}</h2>
-      <p class="meta">Período: ${startDate} até ${endDate} &nbsp;·&nbsp; ${filteredReadings.length} registros &nbsp;·&nbsp; ${metricLabel} (${metricUnit})</p>
+      <h1>${escapeHtml(organizationName)}</h1>
+      <h2>${escapeHtml(instrumentName)}</h2>
+      <p class="meta">Período: ${escapeHtml(startDate)} até ${escapeHtml(endDate)} &nbsp;·&nbsp; ${filteredReadings.length} registros &nbsp;·&nbsp; ${escapeHtml(metricLabel)} (${escapeHtml(metricUnit)})</p>
       ${chartBlock}
       <p class="section-title">Dados do Histórico</p>
       ${tablesHTML}
