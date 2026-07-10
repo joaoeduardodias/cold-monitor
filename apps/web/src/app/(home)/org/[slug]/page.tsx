@@ -1,8 +1,10 @@
-import { ability } from '@/auth/auth'
+import { ability, getCurrentMembership } from '@/auth/auth'
 import { Header } from '@/components/header'
+import { OnboardingLauncher } from '@/components/onboarding/onboarding-launcher'
 import { OrganizationMonitoring } from '@/components/organization-monitoring'
 import { getInstrumentsByOrganization } from '@/http/instruments/get-instruments-by-organization'
 import { getOrganization } from '@/http/organizations/get-organization'
+import { getProfile } from '@/http/users/get-profile'
 
 export default async function HomeOrg({
   params,
@@ -16,9 +18,20 @@ export default async function HomeOrg({
   const hasInstruments = instruments.length > 0
   const canManageOrganization = Boolean(permissions?.can('manage', 'all'))
 
+  const { user } = await getProfile()
+  const membership = await getCurrentMembership(slug)
+  const role = membership?.role ?? 'VIEWER'
+  const onboardingPending = user.onboardingCompletedAt === null
+
   return (
     <>
       <Header />
+      <OnboardingLauncher
+        pending={onboardingPending}
+        role={role}
+        hasInstruments={hasInstruments}
+        slug={slug}
+      />
       <main className="container mx-auto mb-8 pt-4 min-[1200px]:px-4">
         {hasInstruments && (
           <div className="mb-6">

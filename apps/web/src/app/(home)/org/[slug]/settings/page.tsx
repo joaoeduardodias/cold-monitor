@@ -123,6 +123,7 @@ export default async function SettingsPage({
             </TabsTrigger>
             <TabsTrigger
               value="notifications"
+              data-tour="notifications"
               className="flex cursor-pointer items-center gap-2 transition-all duration-200 ease-in-out data-[state=active]:scale-105"
             >
               <Bell className="size-4" />

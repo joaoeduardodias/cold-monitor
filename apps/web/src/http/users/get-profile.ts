@@ -8,6 +8,7 @@ interface GetProfileResponse {
     avatarUrl: string | null
     createdAt: string
     updatedAt: string
+    onboardingCompletedAt: string | null
     memberships: {
       id: string
       role: 'ADMIN' | 'EDITOR' | 'OPERATOR' | 'VIEWER'

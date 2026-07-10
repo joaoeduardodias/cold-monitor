@@ -36,7 +36,7 @@ function EmptyMonitoringState({
 
       <CardContent className="relative px-6 py-8 sm:px-8 sm:py-10">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.9fr)] lg:items-center">
-          <div className="max-w-2xl">
+          <div className="max-w-2xl" data-tour="setup-download">
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white/80 px-3 py-1 text-xs font-medium text-sky-700 shadow-sm backdrop-blur">
               <MonitorDown className="size-3.5" />
               Ambiente pronto para receber leituras
@@ -168,7 +168,7 @@ export function OrganizationMonitoring({
 
   return (
     <div className="flex gap-6">
-      <div className="flex-1">
+      <div className="flex-1" data-tour="gauges">
         <InstrumentGridContent
           instruments={instruments}
           loading={loading}

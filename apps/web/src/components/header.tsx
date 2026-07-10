@@ -8,13 +8,15 @@ export function Header() {
     <header className="bg-background/95 sticky top-0 z-10 border-b backdrop-blur">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 py-4">
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" data-tour="brand">
             <Gauge className="h-6 w-6 text-blue-600" />
             <h1 className="text-xl font-bold">ColdMonitor</h1>
           </div>
           <div className="bg-muted-foreground/30 h-6 w-px" aria-hidden="true" />
 
-          <OrganizationSwitcher />
+          <span data-tour="org-switcher">
+            <OrganizationSwitcher />
+          </span>
         </div>
         <div className="flex items-center gap-2">
           <ProfileButton />

@@ -1,9 +1,10 @@
 import { ChevronDown, LogOut, Settings, User } from 'lucide-react'
 import Link from 'next/link'
 
-import { ability, auth, getCurrentOrg } from '@/auth/auth'
+import { ability, auth, getCurrentMembership, getCurrentOrg } from '@/auth/auth'
 import { getInitials } from '@/utils/get-initials'
 
+import { ReplayTourMenuItem } from './onboarding/replay-tour-menu-item'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import {
   DropdownMenu,
@@ -17,6 +18,8 @@ import {
 export async function ProfileButton() {
   const { user } = await auth()
   const currentOrg = await getCurrentOrg()
+  const membership = currentOrg ? await getCurrentMembership(currentOrg) : null
+  const role = membership?.role ?? 'VIEWER'
   const permissions = currentOrg ? await ability(currentOrg) : null
   const canAccessSettings = Boolean(
     currentOrg && permissions?.can('manage', 'all'),
@@ -24,7 +27,10 @@ export async function ProfileButton() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center space-x-2">
+      <DropdownMenuTrigger
+        className="flex items-center space-x-2"
+        data-tour="profile"
+      >
         <div className="flex flex-col items-end">
           <span className="text-sm font-medium">{user.name}</span>
           <span className="text-muted-foreground text-xs text-ellipsis">
@@ -55,6 +61,7 @@ export async function ProfileButton() {
             <Link
               href={`/org/${currentOrg}/settings`}
               className="cursor-pointer"
+              data-tour="settings-nav"
             >
               <Settings className="mr-2 size-4" />
               <span>Configurações</span>
@@ -67,6 +74,8 @@ export async function ProfileButton() {
             <span>Perfil</span>
           </Link>
         </DropdownMenuItem>
+
+        <ReplayTourMenuItem role={role} />
 
         <DropdownMenuSeparator />
 
