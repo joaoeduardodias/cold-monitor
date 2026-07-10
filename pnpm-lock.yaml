@@ -286,6 +286,9 @@ importers:
       dayjs:
         specifier: ^1.11.19
         version: 1.11.19
+      driver.js:
+        specifier: ^1.6.0
+        version: 1.6.0
       ky:
         specifier: ^1.14.3
         version: 1.14.3
@@ -4465,6 +4468,9 @@ packages:
   dotenv@9.0.2:
     resolution: {integrity: sha512-I9OvvrHp4pIARv4+x9iuewrWycX6CcZtoAu1XrzPxc5UygMJXJZYmBsynku8IkrJwgypE5DGNjDPmPRhDCptUg==}
     engines: {node: '>=10'}
+
+  driver.js@1.6.0:
+    resolution: {integrity: sha512-gryo9QS7AZhz8J0bmdf42dwaTzcd1BgSJLnaSM7cPJbu8bTW8wIEuiGDy4MoCvB4Sr8wA9g5o2G9EFNVYZGeVQ==}
 
   dunder-proto@1.0.1:
     resolution: {integrity: sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==}
@@ -12092,6 +12098,8 @@ snapshots:
   dotenv@17.3.1: {}
 
   dotenv@9.0.2: {}
+
+  driver.js@1.6.0: {}
 
   dunder-proto@1.0.1:
     dependencies:

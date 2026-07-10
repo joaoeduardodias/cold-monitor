@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 
 import { isAuthenticated } from '@/auth/auth'
+import { OnboardingProvider } from '@/components/onboarding/onboarding-provider'
 
 export default async function HomeLayout({
   children,
@@ -13,5 +14,10 @@ export default async function HomeLayout({
     redirect('/auth/sign-in')
   }
 
-  return <div>{children}</div>
+  return (
+    <div>
+      <OnboardingProvider />
+      {children}
+    </div>
+  )
 }
