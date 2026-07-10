@@ -1,7 +1,7 @@
 import { buildTourSteps } from './tour-steps'
 
 describe('buildTourSteps', () => {
-  it('inclui passos de admin (settings/notifications) para ADMIN na variante full', () => {
+  it('inclui o passo de notifications para ADMIN na variante full', () => {
     const ids = buildTourSteps({ variant: 'full', role: 'ADMIN' }).map(
       (s) => s.id,
     )
@@ -9,7 +9,6 @@ describe('buildTourSteps', () => {
       'brand',
       'org-switcher',
       'gauges',
-      'settings-nav',
       'notifications',
       'profile',
     ])
@@ -22,7 +21,7 @@ describe('buildTourSteps', () => {
     expect(ids).toEqual(['brand', 'org-switcher', 'gauges', 'profile'])
   })
 
-  it('usa passos de setup (download + vídeo) quando não há instrumentos', () => {
+  it('usa passos de setup (download + vídeo) para ADMIN sem instrumentos', () => {
     const ids = buildTourSteps({ variant: 'setup', role: 'ADMIN' }).map(
       (s) => s.id,
     )
@@ -33,6 +32,14 @@ describe('buildTourSteps', () => {
       'collector-video',
       'profile',
     ])
+  })
+
+  it('não inclui collector-video para não-admin na variante setup', () => {
+    const ids = buildTourSteps({ variant: 'setup', role: 'VIEWER' }).map(
+      (s) => s.id,
+    )
+    expect(ids).toEqual(['brand', 'org-switcher', 'setup-download', 'profile'])
+    expect(ids).not.toContain('collector-video')
   })
 
   it('não inclui o passo de gauges na variante setup', () => {

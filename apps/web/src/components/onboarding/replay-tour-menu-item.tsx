@@ -8,15 +8,24 @@ import { useOnboardingStore } from '@/stores/onboarding-store'
 
 import { buildTourSteps } from './tour-steps'
 
-export function ReplayTourMenuItem({ role }: { role: Role }) {
+type ReplayTourMenuItemProps = {
+  role: Role
+  hasInstruments: boolean
+}
+
+export function ReplayTourMenuItem({
+  role,
+  hasInstruments,
+}: ReplayTourMenuItemProps) {
   return (
     <DropdownMenuItem
       className="cursor-pointer"
       onSelect={() => {
-        const steps = buildTourSteps({ variant: 'full', role })
+        const variant = hasInstruments ? 'full' : 'setup'
+        const steps = buildTourSteps({ variant, role })
         useOnboardingStore
           .getState()
-          .start({ variant: 'full', stepIds: steps.map((step) => step.id) })
+          .start({ variant, stepIds: steps.map((step) => step.id) })
       }}
     >
       <LifeBuoy className="mr-2 size-4" />

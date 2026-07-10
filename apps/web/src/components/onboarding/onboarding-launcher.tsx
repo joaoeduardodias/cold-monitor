@@ -11,7 +11,6 @@ type OnboardingLauncherProps = {
   pending: boolean
   role: Role
   hasInstruments: boolean
-  slug: string
 }
 
 export function OnboardingLauncher({

@@ -15,7 +15,6 @@ type OnboardingStore = {
   next: () => void
   prev: () => void
   finish: () => void
-  reset: () => void
 }
 
 export const useOnboardingStore = create<OnboardingStore>((set) => ({
@@ -31,5 +30,4 @@ export const useOnboardingStore = create<OnboardingStore>((set) => ({
     })),
   prev: () => set((state) => ({ index: Math.max(state.index - 1, 0) })),
   finish: () => set({ status: 'done' }),
-  reset: () => set({ status: 'running', index: 0 }),
 }))

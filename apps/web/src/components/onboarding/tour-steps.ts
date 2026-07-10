@@ -59,16 +59,8 @@ export const TOUR_STEPS: TourStep[] = [
     target: '[data-tour="collector-video"]',
     title: 'Como configurar o coletor',
     body: 'Assista ao passo a passo para instalar e ativar o coletor no computador da unidade.',
-    variants: ['setup'],
-  },
-  {
-    id: 'settings-nav',
-    path: orgPath,
-    target: '[data-tour="settings-nav"]',
-    title: 'Configurações',
-    body: 'Gerencie organização, usuários, coletor e notificações nas configurações.',
     roles: ['ADMIN'],
-    variants: ['full'],
+    variants: ['setup'],
   },
   {
     id: 'notifications',

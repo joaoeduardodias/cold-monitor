@@ -30,7 +30,6 @@ export default async function HomeOrg({
         pending={onboardingPending}
         role={role}
         hasInstruments={hasInstruments}
-        slug={slug}
       />
       <main className="container mx-auto mb-8 pt-4 min-[1200px]:px-4">
         {hasInstruments && (

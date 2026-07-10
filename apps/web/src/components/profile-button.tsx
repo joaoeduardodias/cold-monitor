@@ -2,6 +2,7 @@ import { ChevronDown, LogOut, Settings, User } from 'lucide-react'
 import Link from 'next/link'
 
 import { ability, auth, getCurrentMembership, getCurrentOrg } from '@/auth/auth'
+import { getInstrumentsByOrganization } from '@/http/instruments/get-instruments-by-organization'
 import { getInitials } from '@/utils/get-initials'
 
 import { ReplayTourMenuItem } from './onboarding/replay-tour-menu-item'
@@ -24,6 +25,10 @@ export async function ProfileButton() {
   const canAccessSettings = Boolean(
     currentOrg && permissions?.can('manage', 'all'),
   )
+  const instruments = currentOrg
+    ? (await getInstrumentsByOrganization(currentOrg)).instruments
+    : []
+  const hasInstruments = instruments.length > 0
 
   return (
     <DropdownMenu>
@@ -61,7 +66,6 @@ export async function ProfileButton() {
             <Link
               href={`/org/${currentOrg}/settings`}
               className="cursor-pointer"
-              data-tour="settings-nav"
             >
               <Settings className="mr-2 size-4" />
               <span>Configurações</span>
@@ -75,7 +79,7 @@ export async function ProfileButton() {
           </Link>
         </DropdownMenuItem>
 
-        <ReplayTourMenuItem role={role} />
+        <ReplayTourMenuItem role={role} hasInstruments={hasInstruments} />
 
         <DropdownMenuSeparator />
 

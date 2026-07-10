@@ -51,16 +51,4 @@ describe('onboarding-store', () => {
     useOnboardingStore.getState().finish()
     expect(useOnboardingStore.getState().status).toBe('done')
   })
-
-  it('reset volta a running no índice 0', () => {
-    useOnboardingStore
-      .getState()
-      .start({ variant: 'full', stepIds: ['a', 'b'] })
-    useOnboardingStore.getState().next()
-    useOnboardingStore.getState().finish()
-    useOnboardingStore.getState().reset()
-    const s = useOnboardingStore.getState()
-    expect(s.status).toBe('running')
-    expect(s.index).toBe(0)
-  })
 })
