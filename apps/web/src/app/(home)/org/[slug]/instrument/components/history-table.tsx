@@ -76,6 +76,7 @@ import {
   type InstrumentDataPoint,
 } from '@/http/instruments/get-instrument-data'
 import { updateInstrumentData } from '@/http/instruments/update-instrument-data'
+import { escapeHtml } from '@/utils/escape-html'
 
 type MetricField = 'temperature' | 'pressure'
 
@@ -711,21 +712,6 @@ export function HistoryTable({
   const handleDownloadReport = () => {
     const svgEl = chartRef.current?.querySelector('svg')
     const svgString = svgEl ? new XMLSerializer().serializeToString(svgEl) : ''
-
-    // Escapes any value interpolated into the report's innerHTML. Prevents
-    // stored XSS from user-controlled fields (org/instrument names, etc.).
-    const escapeHtml = (value: string | number) =>
-      String(value).replace(
-        /[&<>"']/g,
-        (char) =>
-          ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#39;',
-          })[char] ?? char,
-      )
 
     const isPressure = instrumentType === 'PRESSURE'
     const metricLabel = isPressure ? 'Pressão' : 'Temp.'
