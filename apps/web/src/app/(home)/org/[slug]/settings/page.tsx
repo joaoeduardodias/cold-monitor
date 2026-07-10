@@ -13,6 +13,7 @@ import { redirect } from 'next/navigation'
 
 import { ability, getCurrentOrg } from '@/auth/auth'
 import { Header } from '@/components/header'
+import { CollectorSetupVideo } from '@/components/onboarding/collector-setup-video'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -190,6 +191,8 @@ export default async function SettingsPage({
             value="collector"
             className="animate-in fade-in-50 space-y-4 duration-400"
           >
+            <CollectorSetupVideo />
+
             <DownloadCollectorCard organizationId={organization.id} />
 
             <Card>
