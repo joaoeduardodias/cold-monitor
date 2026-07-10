@@ -7,7 +7,8 @@
     "dev:collector": "pnpm --filter @cold-monitor/collector dev",
     "dist:collector": "pnpm --filter @cold-monitor/collector dist",
     "lint": "turbo run lint",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "test:e2e": "pnpm --filter web test:e2e"
   },
   "devDependencies": {
     "tsx": "^4.20.3",
