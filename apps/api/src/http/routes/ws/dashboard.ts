@@ -80,6 +80,7 @@ export async function dashboardWs(app: FastifyInstance) {
               where: {
                 userId,
                 organizationId: org.id,
+                isActive: true,
               },
             })
 

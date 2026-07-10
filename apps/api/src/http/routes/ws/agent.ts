@@ -10,6 +10,10 @@ import {
   evaluateAlertLevel,
   getNearestLimit,
 } from '@/utils/notifications/evaluate-alert-level'
+import {
+  type InstrumentAlertState,
+  shouldDispatchAlert,
+} from '@/utils/notifications/should-dispatch-alert'
 import { handleCreateInstruments } from '@/utils/websocket/create-instruments'
 import {
   agentEventSchema,
@@ -41,7 +45,7 @@ function broadcastToOrg(orgId: string, data: unknown) {
   }
 }
 
-const latestAlertLevelByInstrument = new Map<string, 'normal' | 'warning' | 'critical'>()
+const alertStateByInstrument = new Map<string, InstrumentAlertState>()
 
 export async function agentWs(app: FastifyInstance) {
   app.route({
@@ -327,6 +331,7 @@ export async function agentWs(app: FastifyInstance) {
                   pushEnabled: true,
                   criticalAlerts: true,
                   warningAlerts: true,
+                  alertCooldown: true,
                   emailTemplate: true,
                 },
               })
@@ -364,28 +369,53 @@ export async function agentWs(app: FastifyInstance) {
                   minValue: r.minValue,
                   maxValue: r.maxValue,
                 })
-                const lastLevel =
-                  latestAlertLevelByInstrument.get(r.instrumentId) ?? 'normal'
-
-                if (alertLevel === lastLevel) {
-                  continue
-                }
-
-                latestAlertLevelByInstrument.set(r.instrumentId, alertLevel)
+                const state = alertStateByInstrument.get(r.instrumentId)
+                const previousLevel = state?.level ?? 'normal'
 
                 if (alertLevel === 'normal') {
+                  // Recovered: drop the entry so the map stays bounded to
+                  // currently-abnormal instruments (no unbounded growth).
+                  alertStateByInstrument.delete(r.instrumentId)
                   continue
                 }
 
                 const settings = settingsByOrg.get(orgId)
+                const now = Date.now()
+                const dispatch = shouldDispatchAlert({
+                  currentLevel: alertLevel,
+                  previousLevel,
+                  lastDispatchedAt: state?.lastDispatchedAt ?? null,
+                  cooldownSeconds: settings?.alertCooldown ?? 300,
+                  now,
+                })
+
+                if (!dispatch) {
+                  alertStateByInstrument.set(r.instrumentId, {
+                    level: alertLevel,
+                    lastDispatchedAt: state?.lastDispatchedAt ?? null,
+                  })
+                  continue
+                }
+
                 const canNotifyWarning =
                   alertLevel === 'warning' && (settings?.warningAlerts ?? true)
                 const canNotifyCritical =
                   alertLevel === 'critical' && (settings?.criticalAlerts ?? true)
 
                 if (!canNotifyWarning && !canNotifyCritical) {
+                  // Severity disabled: record the level but not a dispatch
+                  // time, since nothing was actually sent.
+                  alertStateByInstrument.set(r.instrumentId, {
+                    level: alertLevel,
+                    lastDispatchedAt: state?.lastDispatchedAt ?? null,
+                  })
                   continue
                 }
+
+                alertStateByInstrument.set(r.instrumentId, {
+                  level: alertLevel,
+                  lastDispatchedAt: now,
+                })
 
                 const alertType = alertLevel === 'critical' ? 'critical' : 'warning'
                 const nearestLimit = getNearestLimit({
