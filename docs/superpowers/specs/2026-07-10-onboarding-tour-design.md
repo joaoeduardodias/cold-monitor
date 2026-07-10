@@ -19,6 +19,7 @@ só aparece uma vez por usuário (persistido no banco).
 | Biblioteca | `driver.js` (~5kb, sem deps), orquestrada por store Zustand |
 | Papel | Passos adaptados por permissão (ADMIN vê tudo; VIEWER/OPERATOR versão enxuta) |
 | Estado vazio | Duas variantes: `setup` (sem instrumentos) e `full` (com instrumentos) |
+| Explicação do coletor | Vídeo `.mp4` empacotado no app, na página do coletor; player com placeholder até o vídeo ser gravado |
 
 **Fora de escopo (YAGNI):** analytics do tour, passos configuráveis por admin,
 i18n (mantém pt-BR como o resto do app).
@@ -139,12 +140,14 @@ Adicionar atributos `data-tour="..."` estáveis nos elementos-alvo:
 | `gauges` | primeiro card de instrumento (dashboard) | full | todos |
 | `add-instrument` | botão adicionar instrumento | full | ADMIN |
 | `setup-download` | CTA Download no `EmptyMonitoringState` | setup | todos |
+| `collector-video` | player do vídeo na página do coletor (settings?tab=collector) | setup | todos |
 | `settings-nav` | acesso a Configurações | full | ADMIN |
 | `notifications` | seção/aba de notificações (settings) | full | ADMIN |
 
 Ordem `full`: brand → org-switcher → gauges → add-instrument (ADMIN) →
 settings-nav (ADMIN) → notifications (ADMIN) → profile.
-Ordem `setup`: brand → org-switcher → setup-download → (config/notif só ADMIN) → profile.
+Ordem `setup`: brand → org-switcher → setup-download → **(navega p/ coletor)**
+collector-video → (config/notif só ADMIN) → profile.
 
 Textos em pt-BR, curtos e didáticos, alinhados ao tom do app.
 
@@ -155,7 +158,29 @@ tour independentemente do flag; concluir/pular continua carimbando o flag (nunca
 limpa). `store.reset()` cobre o caso em que os `stepIds` já estão no store da
 sessão atual.
 
-### 4. Testes
+### 4. Vídeo de configuração do coletor Electron
+
+Componente **`components/onboarding/collector-setup-video.tsx`** (client) exibido
+na página do coletor (`settings?tab=collector`, junto ao `DownloadCollectorCard`).
+
+- Player nativo `<video controls poster>` apontando para o asset empacotado.
+- **Sinal único:** a env `NEXT_PUBLIC_COLLECTOR_VIDEO_URL` decide o modo. Se
+  **definida** → renderiza o `<video>` com essa fonte (ex.:
+  `/videos/collector-setup.mp4` servido de `public/`). Se **ausente** → renderiza
+  um card placeholder ("Vídeo tutorial em breve") com um resumo textual curto dos
+  passos — nunca um `<video>` quebrado.
+- **Fluxo de gravação posterior:** o vídeo será gravado depois. Para publicá-lo,
+  basta colocar `public/videos/collector-setup.mp4` e definir a env — sem mudança
+  de código.
+- Acessibilidade: `poster`, `controls`, legenda/`<track>` opcional (quando houver),
+  título e descrição textual ao lado para quem não pode assistir.
+- O passo `collector-video` do tour (variante `setup`) ancora neste componente
+  (`data-tour="collector-video"`), então o tour leva o novato até o vídeo/guia.
+
+Desacopla o envio da feature da gravação do vídeo: a página fica completa e
+funcional com o placeholder; a gravação é um drop-in posterior + flag.
+
+### 5. Testes
 
 **API (Vitest):**
 - `complete-onboarding.test.ts`: sem token → 401; com token → 2xx e `prisma.user.update`
@@ -169,6 +194,9 @@ sessão atual.
   limites, `reset` volta a `running`.
 - `onboarding-launcher.test.tsx` (RTL): semeia o store quando `onboardingPending`;
   não semeia quando concluído.
+- `collector-setup-video.test.tsx` (RTL): renderiza o placeholder quando
+  `NEXT_PUBLIC_COLLECTOR_VIDEO_URL` está ausente; renderiza `<video>` com a fonte
+  correta quando a env está definida.
 
 driver.js (posicionamento/DOM) não é testado unitariamente — a lógica de passos e
 o store cobrem o comportamento.
@@ -201,7 +229,11 @@ sign-in → dashboard (server: get-profile.onboardingCompletedAt, role, instrume
 - `src/components/onboarding/tour-steps.ts` (novo) + `.test.ts`
 - `src/components/onboarding/onboarding-provider.tsx` (novo)
 - `src/components/onboarding/onboarding-launcher.tsx` (novo) + `.test.tsx`
+- `src/components/onboarding/collector-setup-video.tsx` (novo) + `.test.tsx`
+- `public/videos/collector-setup.mp4` (drop-in posterior — vídeo gravado depois)
 - `src/components/onboarding/driver-theme.css` (novo)
+- `src/app/(home)/org/[slug]/settings/components/` (montar `collector-setup-video`
+  na aba do coletor, com `data-tour="collector-video"`)
 - `src/app/(home)/layout.tsx` (montar provider via wrapper client)
 - `src/app/(home)/org/[slug]/page.tsx` (montar launcher; passar flag/role/instruments)
 - `src/components/header.tsx` / `organization-switcher.tsx` / `profile-button.tsx`
