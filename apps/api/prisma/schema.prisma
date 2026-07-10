@@ -10,20 +10,21 @@ datasource db {
 
 
 model User {
-  id            String         @id @default(uuid())
-  name          String
-  email         String         @unique
-  passwordHash  String?        @map("password_hash")
-  avatarUrl     String?        @map("avatar_url")
-  createdAt     DateTime       @default(now()) @map("created_at")
-  updatedAt     DateTime       @updatedAt @map("updated_at")
-  accounts      Account[]
-  member_on     Member[]
-  organizations Organization[]
-  tokens        Token[]
-  invites       Invite[]
-  collectorDevices CollectorDevice[]
-  alertReadLogs AlertReadLog[]
+  id                    String            @id @default(uuid())
+  name                  String
+  email                 String            @unique
+  passwordHash          String?           @map("password_hash")
+  avatarUrl             String?           @map("avatar_url")
+  createdAt             DateTime          @default(now()) @map("created_at")
+  updatedAt             DateTime          @updatedAt @map("updated_at")
+  onboardingCompletedAt DateTime?         @map("onboarding_completed_at")
+  accounts              Account[]
+  member_on             Member[]
+  organizations         Organization[]
+  tokens                Token[]
+  invites               Invite[]
+  collectorDevices      CollectorDevice[]
+  alertReadLogs         AlertReadLog[]
 
   @@map("users")
 }

@@ -16,6 +16,7 @@ import { errorHandler } from './error-handler'
 import { swaggerSchemaTransform, swaggerTransformObject } from './swagger'
 import { authenticateWithGoogle } from './routes/auth/authenticate-with-google'
 import { authenticateWithPassword } from './routes/auth/authenticate-with-password'
+import { completeOnboarding } from './routes/auth/complete-onboarding'
 import { createUser } from './routes/auth/create-user'
 import { getProfile } from './routes/auth/get-profile'
 import { requestPasswordRecover } from './routes/auth/request-password-recover'
@@ -104,6 +105,7 @@ app.register(authenticateWithPassword)
 app.register(authenticateWithGoogle)
 app.register(getProfile)
 app.register(updateProfile)
+app.register(completeOnboarding)
 app.register(requestPasswordRecover)
 app.register(resetPassword)
 app.register(devicesAuthLoginRoute)
