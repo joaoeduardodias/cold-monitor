@@ -30,7 +30,7 @@ function RealtimeGaugesSkeleton({
   return (
     <div className="space-y-6">
       {/* Status bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-3">
+      <div className="bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3">
         <div className="flex items-center gap-3">
           <Skeleton className="h-6 w-24 rounded-full" />
           <Skeleton className="h-6 w-20 rounded-full" />
@@ -389,12 +389,14 @@ export function RealtimeGauges({
   }, [data.connected, maxValue, minValue, primaryValue])
 
   if (!wsHasData) {
-    return <RealtimeGaugesSkeleton canControlInstrument={canControlInstrument} />
+    return (
+      <RealtimeGaugesSkeleton canControlInstrument={canControlInstrument} />
+    )
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-3">
+      <div className="bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3">
         <div className="flex items-center gap-3">
           {data.connected ? (
             <Badge
@@ -421,8 +423,7 @@ export function RealtimeGauges({
         <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
           <Clock className="h-3.5 w-3.5" />
           <span suppressHydrationWarning>
-            Última atualização:{' '}
-            {new Date(data.timestamp).toLocaleTimeString()}
+            Última atualização: {new Date(data.timestamp).toLocaleTimeString()}
           </span>
           {isUpdating && (
             <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" />
@@ -456,7 +457,7 @@ export function RealtimeGauges({
                   size={320}
                   type={instrumentType}
                 />
-                <div className="flex w-full items-center justify-between rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                <div className="bg-muted/50 text-muted-foreground flex w-full items-center justify-between rounded-md px-3 py-2 text-xs">
                   <span>
                     Mín: {minValue}
                     {primaryUnit}
@@ -512,7 +513,7 @@ export function RealtimeGauges({
                 onSaveSettings={handleSaveSettings}
               />
             ) : (
-              <div className="text-muted-foreground rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 px-4 py-6 text-sm">
+              <div className="text-muted-foreground border-muted-foreground/30 bg-muted/30 rounded-lg border border-dashed px-4 py-6 text-sm">
                 Seu perfil possui acesso somente de visualização para este
                 instrumento.
               </div>

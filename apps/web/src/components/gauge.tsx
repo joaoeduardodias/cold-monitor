@@ -78,7 +78,10 @@ export function Gauge({
   const cy = size / 2
 
   const track = arcPath(cx, cy, r, START_ANGLE, START_ANGLE + TOTAL_ARC)
-  const progress = pct > 0 ? arcPath(cx, cy, r, START_ANGLE, START_ANGLE + pct * TOTAL_ARC) : null
+  const progress =
+    pct > 0
+      ? arcPath(cx, cy, r, START_ANGLE, START_ANGLE + pct * TOTAL_ARC)
+      : null
 
   const showLabels = size >= 150
   const labelR = r + sw + (size >= 200 ? 14 : 8)
@@ -116,7 +119,9 @@ export function Gauge({
             strokeWidth={sw}
             strokeLinecap="round"
             className={`transition-all duration-1000 ease-out ${pulse ? 'opacity-75' : 'opacity-100'}`}
-            style={{ filter: `drop-shadow(0 0 ${Math.round(sw / 2)}px ${colors.glow})` }}
+            style={{
+              filter: `drop-shadow(0 0 ${Math.round(sw / 2)}px ${colors.glow})`,
+            }}
           />
         )}
 
@@ -148,13 +153,13 @@ export function Gauge({
       {/* Center value */}
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
         <span
-          className={`font-bold tabular-nums leading-none transition-transform duration-500 ${pulse ? 'scale-110' : 'scale-100'}`}
+          className={`leading-none font-bold tabular-nums transition-transform duration-500 ${pulse ? 'scale-110' : 'scale-100'}`}
           style={{ fontSize: valueFontSize, color: colors.arc }}
         >
           {animated.toFixed(1)}
         </span>
         <span
-          className="text-muted-foreground font-medium leading-none"
+          className="text-muted-foreground leading-none font-medium"
           style={{ fontSize: unitFontSize }}
         >
           {unit}

@@ -5,7 +5,7 @@ import {
   ChevronRight,
   Database,
   Edit,
-  Printer,
+  FileDown,
   RotateCcw,
   Save,
   Search,
@@ -26,6 +26,7 @@ import {
   useDeferredValue,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import {
@@ -125,6 +126,7 @@ interface HistoryTableProps {
   canEditHistory: boolean
   canGenerateHistory: boolean
   initialNowIso: string
+  organizationName: string
   instrumentName: string
   orgSlug: string
   instrumentSlug: string
@@ -225,6 +227,7 @@ export function HistoryTable({
   canEditHistory,
   canGenerateHistory,
   initialNowIso,
+  organizationName,
   instrumentName,
   orgSlug,
   instrumentSlug,
@@ -235,6 +238,7 @@ export function HistoryTable({
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const chartRef = useRef<HTMLDivElement>(null)
   const baseNow = useMemo(() => new Date(initialNowIso), [initialNowIso])
   const defaultStartDate = useMemo(
     () =>
@@ -304,7 +308,6 @@ export function HistoryTable({
   const [chartData, setChartData] = useState<ChartData[]>([])
   const [page, setPage] = useState(initialHistoryUrlState.page)
   const [loading, setLoading] = useState(true)
-  const [generatedAt, setGeneratedAt] = useState('')
   const [editingCell, setEditingCell] = useState<{
     id: string
     field: MetricField
@@ -558,10 +561,6 @@ export function HistoryTable({
   }, [loadData])
 
   useEffect(() => {
-    setGeneratedAt(new Date().toLocaleString())
-  }, [])
-
-  useEffect(() => {
     setIsDialogReady(true)
   }, [])
 
@@ -709,55 +708,131 @@ export function HistoryTable({
     }
   }, [page, totalPages])
 
-  const handlePrint = () => {
-    const printStyles = `
-      <style>
-        @media print {
-          body * { visibility: hidden; }
-          #history-print-area, #history-print-area * { visibility: visible; }
-          #history-print-area {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-          }
-          .no-print { display: none !important; }
-          table {
-            width: 100%;
-            border-collapse: collapse;
-          }
-          th, td {
-            border: 1px solid #000;
-            padding: 8px;
-            text-align: left;
-          }
-          th {
-            background-color: #f5f5f5;
-            font-weight: bold;
-          }
-          .print-header {
-            margin-bottom: 20px;
-            text-align: center;
-          }
-          .print-info {
-            margin-bottom: 15px;
-            font-size: 14px;
-          }
-        }
-      </style>
+  const handleDownloadReport = () => {
+    const svgEl = chartRef.current?.querySelector('svg')
+    const svgString = svgEl ? new XMLSerializer().serializeToString(svgEl) : ''
+
+    const isPressure = instrumentType === 'PRESSURE'
+    const metricLabel = isPressure ? 'Pressão' : 'Temp.'
+    const metricUnit = isPressure ? 'kPa' : '°C'
+
+    const PRINT_COLS = 8
+    const PRINT_ROWS = 6
+    const chunkSize = PRINT_COLS * PRINT_ROWS
+
+    // A4 portrait, 10mm side margins → ~190mm usable
+    const pairWidthMm = 190 / PRINT_COLS
+    const timeColW = `${(pairWidthMm * 0.62).toFixed(1)}mm`
+    const valColW = `${(pairWidthMm * 0.38).toFixed(1)}mm`
+
+    const formatVal = (r: Reading) =>
+      formatNumber(isPressure ? r.pressure : r.temperature, 1)
+
+    const valueStyle = (s: string) => {
+      if (s === 'warning') return 'color:#b45309;font-weight:600'
+      if (s === 'critical') return 'color:#dc2626;font-weight:700'
+      return ''
+    }
+
+    const buildChunkTable = (chunk: Reading[]) => {
+      const cols = Math.ceil(chunk.length / PRINT_ROWS)
+
+      const colgroup = Array.from(
+        { length: cols },
+        () => `<col style="width:${timeColW}"><col style="width:${valColW}">`,
+      ).join('')
+
+      const headers = Array.from(
+        { length: cols },
+        () => `<th>Hora</th><th>${metricLabel}</th>`,
+      ).join('')
+
+      const bodyRows = Array.from({ length: PRINT_ROWS }, (_, rowIdx) => {
+        const cells = Array.from({ length: cols }, (__, colIdx) => {
+          const r = chunk[colIdx * PRINT_ROWS + rowIdx]
+          if (!r) return '<td></td><td></td>'
+          return `<td>${r.compactTimestamp}</td><td style="${valueStyle(r.status)}">${formatVal(r)}</td>`
+        }).join('')
+        return `<tr>${cells}</tr>`
+      }).join('')
+
+      return `<table><colgroup>${colgroup}</colgroup><thead><tr>${headers}</tr></thead><tbody>${bodyRows}</tbody></table>`
+    }
+
+    const chunks: Reading[][] = []
+    for (let i = 0; i < filteredReadings.length; i += chunkSize) {
+      chunks.push(filteredReadings.slice(i, i + chunkSize))
+    }
+
+    const tablesHTML =
+      chunks.length > 0
+        ? chunks.map(buildChunkTable).join('')
+        : '<p style="color:#888;font-size:10px">Nenhum dado para o período selecionado.</p>'
+
+    const chartBlock = svgString
+      ? `<div class="chart-section">${svgString}</div>`
+      : ''
+
+    document.getElementById('rpt-overlay')?.remove()
+    document.getElementById('rpt-style')?.remove()
+
+    const overlay = document.createElement('div')
+    overlay.id = 'rpt-overlay'
+    overlay.innerHTML = `
+      <h1>${organizationName}</h1>
+      <h2>${instrumentName}</h2>
+      <p class="meta">Período: ${startDate} até ${endDate} &nbsp;·&nbsp; ${filteredReadings.length} registros &nbsp;·&nbsp; ${metricLabel} (${metricUnit})</p>
+      ${chartBlock}
+      <p class="section-title">Dados do Histórico</p>
+      ${tablesHTML}
+      <p class="footer">Gerado em ${new Date().toLocaleString()}</p>
     `
 
-    const styleElement = document.createElement('style')
-    styleElement.innerHTML = printStyles
-    document.head.appendChild(styleElement)
+    const style = document.createElement('style')
+    style.id = 'rpt-style'
+    style.textContent = `
+      #rpt-overlay { display: none; }
+      @media print {
+        html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; }
+        body > *:not(#rpt-overlay) { display: none !important; }
+        #rpt-overlay {
+          display: block !important;
+          position: static !important;
+          width: 100% !important;
+          font-family: Arial, sans-serif;
+          font-size: 10px;
+          color: #1a1a1a;
+          padding: 0;
+        }
+        @page { margin: 12mm 10mm; size: A4; }
+        #rpt-overlay h1 { font-size: 18px; margin: 0 0 2px; }
+        #rpt-overlay h2 { font-size: 12px; color: #555; font-weight: normal; margin: 0 0 4px; }
+        #rpt-overlay .meta { font-size: 9px; color: #666; margin: 0 0 8px; border-bottom: 1px solid #ccc; padding-bottom: 6px; }
+        #rpt-overlay .section-title { font-size: 10px; font-weight: 700; margin: 10px 0 4px; }
+        #rpt-overlay .footer { font-size: 8px; color: #999; margin-top: 10px; border-top: 1px solid #ddd; padding-top: 4px; }
+        #rpt-overlay .chart-section { margin-bottom: 10px; }
+        #rpt-overlay .chart-section svg { width: 100% !important; height: 260px !important; }
+        #rpt-overlay table { border-collapse: collapse; font-size: 9px; margin-bottom: 4px; table-layout: fixed; }
+        #rpt-overlay th { background: #f0f4f8; border: 1px solid #bcc8d4; padding: 2px 3px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+        #rpt-overlay td { border: 1px solid #dde3ea; padding: 2px 3px; white-space: nowrap; overflow: hidden; }
+        #rpt-overlay tr:nth-child(even) td { background: #f5f8fb; }
+        #rpt-overlay td:empty { border: none !important; background: transparent !important; padding: 0 !important; }
+      }
+    `
+
+    document.head.appendChild(style)
+    document.body.appendChild(overlay)
+
+    window.addEventListener(
+      'afterprint',
+      () => {
+        document.getElementById('rpt-overlay')?.remove()
+        document.getElementById('rpt-style')?.remove()
+      },
+      { once: true },
+    )
 
     window.print()
-
-    setTimeout(() => {
-      document.head.removeChild(styleElement)
-    }, 1000)
-
-    toast.success('Preparando impressao do historico')
   }
 
   const handleChartConfigChange = (field: keyof ChartConfig, value: string) => {
@@ -1165,50 +1240,6 @@ export function HistoryTable({
 
   return (
     <div className="space-y-6">
-      <div id="history-print-area" style={{ display: 'none' }}>
-        <div className="print-header">
-          <h1>Historico de Leituras - {instrumentName}</h1>
-          <p suppressHydrationWarning>
-            Relatorio gerado em: {generatedAt || '--'}
-          </p>
-        </div>
-        <div className="print-info">
-          <p>
-            <strong>Periodo:</strong> {startDate} a {endDate}
-          </p>
-          <p>
-            <strong>Intervalo:</strong> {tableInterval} minutos
-          </p>
-          <p>
-            <strong>Total de registros:</strong> {filteredReadings.length}
-          </p>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Data/Hora</th>
-              <th>Temperatura (°C)</th>
-              <th>Pressao (kPa)</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredReadings.map((reading) => (
-              <tr key={reading.id}>
-                <td>{reading.timestamp}</td>
-                <td>{formatNumber(reading.temperature, 1)}</td>
-                <td>{formatNumber(reading.pressure, 1)}</td>
-                <td>
-                  {reading.status === 'normal' && 'Normal'}
-                  {reading.status === 'warning' && 'Atencao'}
-                  {reading.status === 'critical' && 'Critico'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
       <div className="flex justify-between">
         {canGenerateHistory && isDialogReady ? (
           <Dialog
@@ -1369,9 +1400,9 @@ export function HistoryTable({
         ) : (
           <div />
         )}
-        <Button onClick={handlePrint} variant="outline">
-          <Printer className="mr-2 size-4" />
-          Imprimir Historico
+        <Button onClick={handleDownloadReport} variant="outline">
+          <FileDown className="mr-2 size-4" />
+          Baixar Relatório
         </Button>
       </div>
 
@@ -1547,78 +1578,82 @@ export function HistoryTable({
               <div className="text-muted-foreground">Carregando grafico...</div>
             </div>
           ) : (
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis
-                  dataKey="timestampIso"
-                  interval={0}
-                  minTickGap={0}
-                  angle={-90}
-                  textAnchor="end"
-                  height={66}
-                  tickMargin={10}
-                  tick={{ fontSize: 10 }}
-                  tickFormatter={(_, index) =>
-                    chartData[index]?.tickLabel ?? ''
-                  }
-                />
-                <YAxis
-                  domain={yAxisScale.domain}
-                  ticks={yAxisScale.ticks}
-                  interval={0}
-                  width={44}
-                  tick={{ fontSize: 10 }}
-                  tickFormatter={formatYAxisTick}
-                />
-                <Tooltip
-                  labelFormatter={(label, payload) => {
-                    const firstPayload = payload[0] as
-                      | { payload?: ChartData }
-                      | undefined
-                    return firstPayload?.payload?.tooltipLabel ?? String(label)
-                  }}
-                  formatter={(value: number | string, name: string) => [
-                    `${typeof value === 'number' ? value.toFixed(2) : value}${name === 'temperature' ? '°C' : ' kPa'}`,
-                    name === 'temperature' ? 'Temperatura' : 'Pressao',
-                  ]}
-                />
-
-                {chartConfig.limitValue && (
-                  <ReferenceLine
-                    y={Number.parseFloat(chartConfig.limitValue)}
-                    stroke="#ef4444"
-                    strokeWidth={2}
-                    strokeDasharray="5 5"
-                    label={{
-                      value: `Limite: ${chartConfig.limitValue}${primaryMetricUnit}`,
-                      position: 'insideTopRight',
+            <div ref={chartRef}>
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis
+                    dataKey="timestampIso"
+                    interval={0}
+                    minTickGap={0}
+                    angle={-90}
+                    textAnchor="end"
+                    height={66}
+                    tickMargin={10}
+                    tick={{ fontSize: 10 }}
+                    tickFormatter={(_, index) =>
+                      chartData[index]?.tickLabel ?? ''
+                    }
+                  />
+                  <YAxis
+                    domain={yAxisScale.domain}
+                    ticks={yAxisScale.ticks}
+                    interval={0}
+                    width={44}
+                    tick={{ fontSize: 10 }}
+                    tickFormatter={formatYAxisTick}
+                  />
+                  <Tooltip
+                    labelFormatter={(label, payload) => {
+                      const firstPayload = payload[0] as
+                        | { payload?: ChartData }
+                        | undefined
+                      return (
+                        firstPayload?.payload?.tooltipLabel ?? String(label)
+                      )
                     }}
+                    formatter={(value: number | string, name: string) => [
+                      `${typeof value === 'number' ? value.toFixed(2) : value}${name === 'temperature' ? '°C' : ' kPa'}`,
+                      name === 'temperature' ? 'Temperatura' : 'Pressao',
+                    ]}
                   />
-                )}
 
-                {hasTemperatureSeries && (
-                  <Line
-                    type="monotone"
-                    dataKey="temperature"
-                    stroke="#3b82f6"
-                    strokeWidth={2}
-                    dot={{ fill: '#3b82f6', strokeWidth: 2, r: 3 }}
-                    connectNulls
-                  />
-                )}
-                {hasPressureSeries && (
-                  <Line
-                    type="monotone"
-                    dataKey="pressure"
-                    stroke="#10b981"
-                    strokeWidth={2}
-                    dot={{ fill: '#10b981', strokeWidth: 2, r: 3 }}
-                    connectNulls
-                  />
-                )}
-              </LineChart>
-            </ResponsiveContainer>
+                  {chartConfig.limitValue && (
+                    <ReferenceLine
+                      y={Number.parseFloat(chartConfig.limitValue)}
+                      stroke="#ef4444"
+                      strokeWidth={2}
+                      strokeDasharray="5 5"
+                      label={{
+                        value: `Limite: ${chartConfig.limitValue}${primaryMetricUnit}`,
+                        position: 'insideTopRight',
+                      }}
+                    />
+                  )}
+
+                  {hasTemperatureSeries && (
+                    <Line
+                      type="monotone"
+                      dataKey="temperature"
+                      stroke="#3b82f6"
+                      strokeWidth={2}
+                      dot={{ fill: '#3b82f6', strokeWidth: 2, r: 3 }}
+                      connectNulls
+                    />
+                  )}
+                  {hasPressureSeries && (
+                    <Line
+                      type="monotone"
+                      dataKey="pressure"
+                      stroke="#10b981"
+                      strokeWidth={2}
+                      dot={{ fill: '#10b981', strokeWidth: 2, r: 3 }}
+                      connectNulls
+                    />
+                  )}
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
           )}
         </CardContent>
       </Card>

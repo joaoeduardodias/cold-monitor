@@ -4,12 +4,7 @@ import Link from 'next/link'
 import { ability } from '@/auth/auth'
 import { Header } from '@/components/header'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getInstrumentData } from '@/http/instruments/get-instrument-data'
 import { getInstrumentsBySlug } from '@/http/instruments/get-instruments-by-slug'
 import { getOrganization } from '@/http/organizations/get-organization'
@@ -157,6 +152,7 @@ export default async function InstrumentPage({
                     canEditHistory={canEditHistory}
                     canGenerateHistory={canGenerateHistory}
                     initialNowIso={initialNowIso}
+                    organizationName={organization.name}
                     instrumentName={instrument.name}
                     id={instrument.id}
                     orgSlug={slug}

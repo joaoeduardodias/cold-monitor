@@ -586,7 +586,9 @@ export function ChamberSettings({
   }
 
   const exportConfig = () => {
-    const config = instruments.map(({ status: _status, ...instrumentConfig }) => instrumentConfig)
+    const config = instruments.map(
+      ({ status, ...instrumentConfig }) => instrumentConfig,
+    )
     const blob = new Blob([JSON.stringify(config, null, 2)], {
       type: 'application/json',
     })
