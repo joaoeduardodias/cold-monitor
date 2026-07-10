@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 
+import { z } from 'zod'
+
 import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
 
@@ -17,10 +19,7 @@ export async function completeOnboarding(app: FastifyInstance) {
           operationId: 'completeOnboarding',
           security: [{ bearerAuth: [] }],
           response: {
-            204: {
-              type: 'null',
-              description: 'Onboarding marked as completed.',
-            },
+            204: z.null(),
           },
         },
       },
