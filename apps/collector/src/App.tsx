@@ -1,13 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
-  CheckCircle,
   Loader2,
   Minus,
   PlayCircle,
-  Settings,
-  Shield,
+  Snowflake,
   Square,
-  WifiOff,
   X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -15,8 +12,8 @@ import { useForm, type UseFormRegisterReturn } from 'react-hook-form'
 import * as z from 'zod'
 
 const configSchema = z.object({
-  sitradUrl: z.string().url('URL invalida'),
-  username: z.string().min(1, 'Usuario obrigatorio'),
+  sitradUrl: z.string().url('URL inválida'),
+  username: z.string().min(1, 'Usuário obrigatório'),
   password: z.string().optional(),
   setupToken: z.string().optional(),
 })
@@ -39,6 +36,14 @@ function getStatusLabel(status: Status) {
   if (status === 'error') return 'Erro'
   if (status === 'stopped') return 'Parado'
   return 'Pronto'
+}
+
+function getStatusHint(status: Status) {
+  if (status === 'running') return 'Enviando leituras para a plataforma.'
+  if (status === 'testing') return 'Validando a conexão com o Sitrad...'
+  if (status === 'error') return 'Falha na comunicação. Revise a conexão.'
+  if (status === 'stopped') return 'Envio parado. Inicie para retomar as leituras.'
+  return 'Conexão validada. Pronto para iniciar o envio.'
 }
 
 export default function App() {
@@ -92,7 +97,7 @@ export default function App() {
     if (!data.password?.trim() && !savedConfig?.hasSavedPassword) {
       setError('password', {
         type: 'manual',
-        message: 'Senha obrigatoria para o primeiro acesso.',
+        message: 'Senha obrigatória para o primeiro acesso.',
       })
       hasError = true
     }
@@ -114,7 +119,7 @@ export default function App() {
 
     setLoading(true)
     setStatus('testing')
-    setMessage('Testando conexao com o Sitrad...')
+    setMessage('Testando conexão com o Sitrad...')
     setStartBlocked(false)
     setStartBlockedReason('')
 
@@ -123,7 +128,7 @@ export default function App() {
       await window.electronAPI.saveConfig(payload)
       const result = await window.electronAPI.testSitrad(payload)
       if (result.success) {
-        setMessage('Conexao OK!')
+        setMessage('Conexão OK!')
         setStatus('idle')
         await loadInitialState()
       } else {
@@ -139,7 +144,7 @@ export default function App() {
     if (!ensureRequiredSecrets(data)) return
 
     if (startBlocked) {
-      const warning = startBlockedReason || 'Ja existe um agente ativo para esta organizacao.'
+      const warning = startBlockedReason || 'Já existe um agente ativo para esta organização.'
       setStatus('error')
       setMessage(warning)
       window.alert(warning)
@@ -151,7 +156,7 @@ export default function App() {
     const result = await window.electronAPI.start()
     if (!result.success) {
       setStatus('error')
-      setMessage(result.error ?? 'Falha ao iniciar o envio. Revise as configuracoes.')
+      setMessage(result.error ?? 'Falha ao iniciar o envio. Revise as configurações.')
       return
     }
     const running = await window.electronAPI.getState()
@@ -177,7 +182,7 @@ export default function App() {
     setStopping(false)
     if (!result.success) {
       setStatus('error')
-      setMessage(result.error ?? 'Senha invalida.')
+      setMessage(result.error ?? 'Senha inválida.')
       return
     }
 
@@ -186,6 +191,7 @@ export default function App() {
     setMessage('Envio interrompido.')
   }
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: efeito de montagem única — assina os canais IPC uma vez; re-assinar a cada render duplicaria listeners
   useEffect(() => {
     void loadInitialState()
     const unsubscribeStopAuth = window.electronAPI.onStopAuthRequested(() => {
@@ -224,101 +230,117 @@ export default function App() {
   return (
     <div className="app-backdrop">
       <div className="window-shell">
-        <div className="window-drag-bar">
-          <div className="window-drag-left">
-            <span className="window-drag-title">Cold Monitor Collector</span>
-            <span className={`status-pill status-${status}`}>{getStatusLabel(status)}</span>
+        <div className="fascia">
+          <div className="window-drag-bar">
+            <span className="window-drag-title">
+              <Snowflake size={13} />
+              Cold Monitor · Coletor
+            </span>
+            <div className="window-controls">
+              <button type="button" className="window-control-btn" onClick={minimizeWindow} aria-label="Minimizar janela">
+                <Minus size={16} />
+              </button>
+              <button type="button" className="window-control-btn" onClick={toggleMaximizeWindow} aria-label="Maximizar ou restaurar janela">
+                <Square size={14} />
+              </button>
+              <button type="button" className="window-control-btn window-control-close" onClick={closeWindow} aria-label="Fechar janela">
+                <X size={16} />
+              </button>
+            </div>
           </div>
-          <div className="window-controls">
-            <button type="button" className="window-control-btn" onClick={minimizeWindow} aria-label="Minimizar janela">
-              <Minus size={16} />
-            </button>
-            <button type="button" className="window-control-btn" onClick={toggleMaximizeWindow} aria-label="Maximizar ou restaurar janela">
-              <Square size={14} />
-            </button>
-            <button type="button" className="window-control-btn window-control-close" onClick={closeWindow} aria-label="Fechar janela">
-              <X size={16} />
-            </button>
+
+          <div className={`display display-${status}`}>
+            <div className="display-main">
+              <span className="display-led" aria-hidden="true" />
+              <span className="display-state">{getStatusLabel(status)}</span>
+            </div>
+            <p className="display-message" aria-live="polite">
+              {message || getStatusHint(status)}
+            </p>
+            <div className="display-annunciators">
+              <span
+                className={`annunciator ${savedConfig?.hasSavedPassword ? 'is-on' : ''}`}
+                title={savedConfig?.hasSavedPassword ? 'Senha do Sitrad salva neste dispositivo' : 'Senha do Sitrad ainda não informada'}
+              >
+                Senha Sitrad
+              </span>
+              <span
+                className={`annunciator ${savedConfig?.hasSavedDeviceToken ? 'is-on' : ''}`}
+                title={savedConfig?.hasSavedDeviceToken ? 'Dispositivo ativado na plataforma' : 'Dispositivo ainda não ativado — informe o token de ativação'}
+              >
+                Dispositivo
+              </span>
+              <span
+                className={`annunciator ${savedConfig?.hasSavedStopPassword ? 'is-on' : ''}`}
+                title={savedConfig?.hasSavedStopPassword ? 'Senha de parada definida' : 'Senha de parada ainda não definida'}
+              >
+                Parada
+              </span>
+            </div>
           </div>
         </div>
-        <div className="app-content">
-          <header className="app-header">
-            <div className="app-header-title">
-              <Settings className="app-icon" size={24} />
-              <h1>Cold Monitor Coletor</h1>
-            </div>
-            <p>Configure o acesso ao Sitrad, valide a conexao e acompanhe a autenticacao do dispositivo.</p>
-          </header>
 
-          <section className="panel">
-            <div className="panel-heading">
-              <Shield size={18} />
-              <div>
-                <strong>Seguranca e ativacao</strong>
-                <p>Credenciais ficam protegidas no dispositivo e o token de ativacao e removido apos o primeiro login bem-sucedido.</p>
+        <div className="app-content">
+          <section>
+            <h2 className="section-label">Conexão Sitrad</h2>
+            <div className="panel">
+              <div className="field-grid">
+                <Input
+                  label="URL da API"
+                  mono
+                  reg={register('sitradUrl')}
+                  error={errors.sitradUrl?.message}
+                  placeholder="https://192.168.0.100:8080/api/v1"
+                />
+                <div className="field-row">
+                  <Input label="Usuário" reg={register('username')} error={errors.username?.message} />
+                  <Input
+                    type="password"
+                    label="Senha"
+                    reg={register('password')}
+                    error={errors.password?.message}
+                    placeholder={savedConfig?.hasSavedPassword ? 'Somente para substituir' : 'Senha do Sitrad'}
+                    hint={savedConfig?.hasSavedPassword ? 'Já salva com segurança neste dispositivo.' : undefined}
+                  />
+                </div>
               </div>
-            </div>
-            <div className="security-badges">
-              <span className={`info-badge ${savedConfig?.hasSavedPassword ? 'is-active' : ''}`}>
-                Senha Sitrad {savedConfig?.hasSavedPassword ? 'salva' : 'pendente'}
-              </span>
-              <span className={`info-badge ${savedConfig?.hasSavedDeviceToken ? 'is-active' : ''}`}>
-                Device token {savedConfig?.hasSavedDeviceToken ? 'ativo' : 'nao autenticado'}
-              </span>
-              <span className={`info-badge ${savedConfig?.hasSavedStopPassword ? 'is-active' : ''}`}>
-                Senha de parada {savedConfig?.hasSavedStopPassword ? 'ativa' : 'nao configurada'}
-              </span>
             </div>
           </section>
 
-          <section className="panel">
-            <div className="field-grid">
-              <Input label="URL da API Sitrad" reg={register('sitradUrl')} error={errors.sitradUrl?.message} placeholder="https://192.168.0.100:8080/api/v1" />
-              <Input label="Usuario" reg={register('username')} error={errors.username?.message} />
+          <section>
+            <h2 className="section-label">Ativação na plataforma</h2>
+            <div className="panel">
               <Input
                 type="password"
-                label="Senha"
-                reg={register('password')}
-                error={errors.password?.message}
-                placeholder={savedConfig?.hasSavedPassword ? 'Preencha somente para substituir a senha salva' : 'Informe a senha do Sitrad'}
-                hint={savedConfig?.hasSavedPassword ? 'Uma senha ja esta salva com seguranca neste dispositivo.' : undefined}
-              />
-              <Input
-                type="password"
-                label="Token de ativacao"
+                label="Token de ativação"
                 reg={register('setupToken')}
                 error={errors.setupToken?.message}
-                placeholder="Use apenas no primeiro acesso ou para reativar o dispositivo"
-                hint={savedConfig?.hasSavedDeviceToken ? 'O dispositivo ja possui autenticacao ativa. Informe um novo token apenas para trocar a vinculacao.' : undefined}
+                placeholder="Use apenas no primeiro acesso ou para reativar"
+                hint={
+                  savedConfig?.hasSavedDeviceToken
+                    ? 'O dispositivo já está ativado. Informe um novo token apenas para trocar a vinculação.'
+                    : 'Gere o token na página de download da sua organização.'
+                }
               />
             </div>
           </section>
 
           <section className="actions">
-            <button onClick={testAPI} disabled={loading} className="btn btn-primary">
+            <button type="button" onClick={testAPI} disabled={loading} className="btn btn-secondary">
               {loading && <Loader2 className="animate-spin" size={18} />}
-              Testar API
+              Testar conexão
             </button>
 
             {status !== 'running' ? (
-              <button onClick={start} className="btn btn-success" disabled={startBlocked}>
-                <PlayCircle size={18} /> Iniciar Envio
+              <button type="button" onClick={start} className="btn btn-success" disabled={startBlocked}>
+                <PlayCircle size={18} /> Iniciar envio
               </button>
             ) : (
-              <button onClick={openStopAuthModal} className="btn btn-danger">
-                <Square size={18} /> Parar Envio
+              <button type="button" onClick={openStopAuthModal} className="btn btn-danger">
+                <Square size={18} /> Parar envio
               </button>
             )}
           </section>
-
-          {message && (
-            <div className={`feedback feedback-${status}`}>
-              {status === 'running' && <CheckCircle size={18} />}
-              {status === 'error' && <WifiOff size={18} />}
-              {status === 'testing' && <Loader2 size={18} className="animate-spin" />}
-              <span>{message}</span>
-            </div>
-          )}
 
           {showStopAuthModal && (
             <div className="modal-overlay">
@@ -333,6 +355,7 @@ export default function App() {
                     if (event.key === 'Enter') void stop()
                   }}
                   placeholder="Senha de parada"
+                  // biome-ignore lint/a11y/noAutofocus: modal aberto por ação do usuário — o foco imediato no campo de senha é o comportamento esperado
                   autoFocus
                 />
                 <div className="modal-actions">
@@ -360,6 +383,7 @@ function Input({
   reg,
   placeholder,
   hint,
+  mono = false,
 }: {
   label: string
   error?: string
@@ -367,11 +391,20 @@ function Input({
   reg: UseFormRegisterReturn
   placeholder?: string
   hint?: string
+  mono?: boolean
 }) {
+  const inputId = `field-${reg.name}`
+
   return (
     <div className="field">
-      <label>{label}</label>
-      <input {...reg} type={type} placeholder={placeholder} />
+      <label htmlFor={inputId}>{label}</label>
+      <input
+        id={inputId}
+        {...reg}
+        type={type}
+        placeholder={placeholder}
+        className={mono ? 'input-mono' : undefined}
+      />
       {hint && <p className="field-hint">{hint}</p>}
       {error && <p className="field-error">{error}</p>}
     </div>
