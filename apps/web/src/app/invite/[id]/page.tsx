@@ -1,5 +1,6 @@
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
+import { HTTPError } from 'ky'
 import { ArrowLeft, CheckCircle, LogIn, LogOut, XCircle } from 'lucide-react'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
@@ -21,39 +22,35 @@ interface InvitePageProps {
   }>
 }
 
+/**
+ * Link de convite inutilizável (revogado, inexistente ou id malformado): a API
+ * responde 400/404 e o `ky` lança. Sem isso, a página inteira quebra em vez de
+ * mostrar o estado "convite não encontrado". Falhas de infraestrutura (5xx,
+ * rede) continuam subindo.
+ */
+const UNUSABLE_INVITE_STATUS = [400, 404]
+
+async function findInvite(inviteId: string) {
+  try {
+    const { invite } = await getInvite(inviteId)
+
+    return invite
+  } catch (err) {
+    if (
+      err instanceof HTTPError &&
+      UNUSABLE_INVITE_STATUS.includes(err.response.status)
+    ) {
+      return null
+    }
+
+    throw err
+  }
+}
+
 export default async function InvitePage({ params }: InvitePageProps) {
   const { id: inviteId } = await params
 
-  const { invite } = await getInvite(inviteId)
-  const isUserAuthenticated = await isAuthenticated()
-
-  let currentUserEmail = null
-
-  if (isUserAuthenticated) {
-    const { user } = await auth()
-
-    currentUserEmail = user.email
-  }
-
-  const userIsAuthenticatedWithSameEmailFromInvite =
-    currentUserEmail === invite.email
-
-  async function signInFromInvite() {
-    'use server'
-    const cookiesStore = await cookies()
-
-    cookiesStore.set('inviteId', inviteId)
-
-    redirect(`/auth/sign-in?email=${invite.email}`)
-  }
-
-  async function acceptInviteAction() {
-    'use server'
-
-    await acceptInvite(inviteId)
-
-    redirect(`/org/${invite.organization.slug}`)
-  }
+  const invite = await findInvite(inviteId)
 
   if (!invite) {
     return (
@@ -79,6 +76,41 @@ export default async function InvitePage({ params }: InvitePageProps) {
         </div>
       </div>
     )
+  }
+
+  // As server actions abaixo são declarações hoisted: o TS não propaga para
+  // dentro delas o estreitamento de `invite` feito acima.
+  const inviteEmail = invite.email
+  const organizationSlug = invite.organization.slug
+
+  const isUserAuthenticated = await isAuthenticated()
+
+  let currentUserEmail = null
+
+  if (isUserAuthenticated) {
+    const { user } = await auth()
+
+    currentUserEmail = user.email
+  }
+
+  const userIsAuthenticatedWithSameEmailFromInvite =
+    currentUserEmail === inviteEmail
+
+  async function signInFromInvite() {
+    'use server'
+    const cookiesStore = await cookies()
+
+    cookiesStore.set('inviteId', inviteId)
+
+    redirect(`/auth/sign-in?email=${inviteEmail}`)
+  }
+
+  async function acceptInviteAction() {
+    'use server'
+
+    await acceptInvite(inviteId)
+
+    redirect(`/org/${organizationSlug}`)
   }
 
   return (
