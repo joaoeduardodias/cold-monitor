@@ -10,7 +10,9 @@ test.describe('authentication', () => {
 
     await expect(page.getByLabel('Email')).toBeVisible()
     await expect(page.getByLabel('Senha')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Entrar', exact: true }),
+    ).toBeVisible()
   })
 
   test('shows an error for invalid credentials', async ({ page }) => {
@@ -18,7 +20,7 @@ test.describe('authentication', () => {
 
     await page.getByLabel('Email').fill('nobody@example.com')
     await page.getByLabel('Senha').fill('wrong-password')
-    await page.getByRole('button', { name: 'Entrar' }).click()
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
 
     await expect(page.getByText('Falha no login')).toBeVisible()
   })
@@ -31,7 +33,7 @@ test.describe('authentication', () => {
     await page.goto('/auth/sign-in')
     await page.getByLabel('Email').fill(email!)
     await page.getByLabel('Senha').fill(password!)
-    await page.getByRole('button', { name: 'Entrar' }).click()
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
 
     await expect(page).toHaveURL(/\/select-organization/)
   })
