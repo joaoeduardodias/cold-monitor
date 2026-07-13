@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { app, BrowserWindow, ipcMain } from 'electron'
 import log from 'electron-log'
-import https from 'https'
+import https from 'node:https'
 import path from 'node:path'
 import WebSocket from 'ws'
 import { startAppCollector, stopCollector, type CollectorRuntimeEvent, setCollectorRuntimeEventHandler } from './collector-service'
@@ -171,13 +171,15 @@ ipcMain.handle('test-sitrad-api', async (_e, config) => {
 
     try {
       await testBackendWebSocketConnection(3000)
-    } catch (err: any) {
-      return { success: false, error: `Erro ao conectar no App - ${err.message}` }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      return { success: false, error: `Erro ao conectar no App - ${message}` }
     }
 
     return { success: true }
-  } catch (err: any) {
-    return { success: false, error: `Erro ao conectar na API - ${err.message}` }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    return { success: false, error: `Erro ao conectar na API - ${message}` }
   }
 })
 

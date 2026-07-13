@@ -8,7 +8,7 @@ loadRuntimeEnv()
 
 process.env.APP_ROOT = path.join(__dirname, '..')
 
-export const VITE_DEV = process.env['VITE_DEV_SERVER_URL']
+export const VITE_DEV = process.env.VITE_DEV_SERVER_URL
 export const RENDERER_DIST = path.join(process.env.APP_ROOT, 'dist')
 export const MAIN_DIST = path.join(process.env.APP_ROOT, 'dist-electron')
 

@@ -1,11 +1,13 @@
 import axios from "axios"
-import https from 'https'
+import https from 'node:https'
+import type { CollectorConfig } from './store'
 import type { IResult, InstrumentSnapshot, SitradInstrument, SitradValuesResponse } from "./types"
 
 const agent = new https.Agent({ rejectUnauthorized: false })
 
+type SitradConnection = Pick<CollectorConfig, 'sitradUrl' | 'username' | 'password'>
 
-export async function getInstruments(config: any) {
+export async function getInstruments(config: SitradConnection) {
   const base = config.sitradUrl.replace(/\/+$/, '')
   const r = await axios.get(`${base}/instruments`, {
     auth: { username: config.username, password: config.password },
@@ -15,7 +17,7 @@ export async function getInstruments(config: any) {
   return (r.data.results || []) as SitradInstrument[]
 }
 
-async function getValues(id: number, config: any) {
+async function getValues(id: number, config: SitradConnection) {
   const base = config.sitradUrl.replace(/\/+$/, '')
   const r = await axios.get(`${base}/instruments/${id}/values`, {
     auth: { username: config.username, password: config.password },
@@ -26,7 +28,7 @@ async function getValues(id: number, config: any) {
 
 
 
-export async function getInstrumentsWithValues(config: any) {
+export async function getInstrumentsWithValues(config: SitradConnection) {
   const list = await getInstruments(config)
 
   return Promise.all(list.map(async (inst): Promise<InstrumentSnapshot> => {

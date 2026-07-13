@@ -1,11 +1,12 @@
 import axios from 'axios'
 import log from 'electron-log'
-import https from 'https'
+import https from 'node:https'
 import WebSocket from 'ws'
 import { WS_URL } from './constants'
 import { getCollectorConfig, setCollectorConfig } from './config-store'
 import { resolveCollectorConfig } from './device-auth'
 import { getInstrumentsWithValues } from './functions-instrument'
+import type { InstrumentSnapshot } from './types'
 import { store } from './store'
 import { createSlug } from './utils/create-slug'
 import { getProcessStatus } from './utils/get-process-status'
@@ -385,7 +386,7 @@ function mapInstrumentsForCreate(instruments: Awaited<ReturnType<typeof getInstr
 }
 
 function mapInstrumentsForReading(instruments: Awaited<ReturnType<typeof getInstrumentsWithValues>>, organizationId: string) {
-  function resolveInstrumentValue(inst: any) {
+  function resolveInstrumentValue(inst: InstrumentSnapshot) {
     switch (inst.modelId) {
       case 67:
         return inst.GasPressure ?? 0
