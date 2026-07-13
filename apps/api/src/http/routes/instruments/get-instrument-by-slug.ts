@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma'
 import { InstrumentType } from '@/prisma/generated/enums'
 import { getUserPermissions } from '@/utils/get-user-permissions'
 
-import { BadRequestError } from '../_errors/bad-request-error'
+import { NotFoundError } from '../_errors/not-found-error'
 import { UnauthorizedError } from '../_errors/unauthorized-error'
 
 export async function getInstrumentBySlug(app: FastifyInstance) {
@@ -81,7 +81,7 @@ export async function getInstrumentBySlug(app: FastifyInstance) {
         })
 
         if (!instrument) {
-          throw new BadRequestError('Instrument not found.')
+          throw new NotFoundError('Instrument not found.')
         }
 
         return { instrument }

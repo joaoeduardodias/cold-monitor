@@ -9,7 +9,7 @@ import { convertToUTC } from '@/utils/date-timezone-converter'
 import { filterByInterval } from '@/utils/filter-by-interval'
 import { getUserPermissions } from '@/utils/get-user-permissions'
 
-import { BadRequestError } from '../_errors/bad-request-error'
+import { NotFoundError } from '../_errors/not-found-error'
 import { UnauthorizedError } from '../_errors/unauthorized-error'
 
 interface InstrumentData {
@@ -195,7 +195,7 @@ export async function getData(app: FastifyInstance) {
         })
 
         if (!joinInstrument) {
-          throw new BadRequestError('Instrument not found.')
+          throw new NotFoundError('Instrument not found.')
         }
 
         const instruments = [

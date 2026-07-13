@@ -10,6 +10,7 @@ import { createSlug } from '@/utils/create-slug'
 import { env } from '@cold-monitor/env'
 
 import { BadRequestError } from '../_errors/bad-request-error'
+import { NotFoundError } from '../_errors/not-found-error'
 
 export async function createOrganization(app: FastifyInstance) {
   app
@@ -49,7 +50,7 @@ export async function createOrganization(app: FastifyInstance) {
         })
 
         if (!user) {
-          throw new BadRequestError('User not found.')
+          throw new NotFoundError('User not found.')
         }
 
         if (domain) {

@@ -22,7 +22,7 @@ describe('POST /invites/:inviteId/accept', () => {
     expect(response.statusCode).toBe(401)
   })
 
-  it('returns 400 if invite not found', async () => {
+  it('returns 404 if invite not found', async () => {
     prismaMock.invite.findUnique.mockResolvedValue(null)
     const app = await buildTestApp(acceptInvite)
     const token = await signToken(app, { sub: uuid('user') })
@@ -31,7 +31,7 @@ describe('POST /invites/:inviteId/accept', () => {
       url: `/invites/${uuid('inv')}/accept`,
       headers: authHeaders(token),
     })
-    expect(response.statusCode).toBe(400)
+    expect(response.statusCode).toBe(404)
   })
 
   it('returns 400 if invite belongs to another user', async () => {

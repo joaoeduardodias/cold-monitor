@@ -48,7 +48,7 @@ describe('PUT /organizations/:orgSlug/instrument/data', () => {
     expect(response.statusCode).toBe(401)
   })
 
-  it('returns 400 when record not found', async () => {
+  it('returns 404 when record not found', async () => {
     prismaMock.member.findFirst.mockResolvedValue(asMember('EDITOR'))
     prismaMock.$transaction.mockImplementation(async (cb: (tx: typeof prismaMock) => Promise<unknown>) => {
       const tx = {
@@ -68,7 +68,7 @@ describe('PUT /organizations/:orgSlug/instrument/data', () => {
       headers: authHeaders(token),
       payload,
     })
-    expect(response.statusCode).toBe(400)
+    expect(response.statusCode).toBe(404)
   })
 
   it('updates data when editor', async () => {

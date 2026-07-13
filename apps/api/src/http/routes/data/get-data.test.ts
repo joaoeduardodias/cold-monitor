@@ -46,7 +46,7 @@ describe('GET /organizations/:orgSlug/instruments/:instrumentSlug/data', () => {
     expect(response.statusCode).toBe(401)
   })
 
-  it('returns 400 when instrument and join instrument not found', async () => {
+  it('returns 404 when instrument and join instrument not found', async () => {
     prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
     prismaMock.instrument.findFirst.mockResolvedValue(null)
     prismaMock.instrument.findUnique.mockResolvedValue(null)
@@ -58,7 +58,7 @@ describe('GET /organizations/:orgSlug/instruments/:instrumentSlug/data', () => {
       url: `/organizations/acme/instruments/sensor/data?${queryString}`,
       headers: authHeaders(token),
     })
-    expect(response.statusCode).toBe(400)
+    expect(response.statusCode).toBe(404)
   })
 
   it('returns data for a temperature instrument', async () => {

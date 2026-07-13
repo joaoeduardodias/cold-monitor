@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { prisma } from '@/lib/prisma'
 
-import { BadRequestError } from '../_errors/bad-request-error'
+import { NotFoundError } from '../_errors/not-found-error'
 
 export async function getInvite(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().get(
@@ -70,7 +70,7 @@ export async function getInvite(app: FastifyInstance) {
       })
 
       if (!invite) {
-        throw new BadRequestError('Invite not found.')
+        throw new NotFoundError('Invite not found.')
       }
 
       return { invite }

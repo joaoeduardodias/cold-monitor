@@ -6,7 +6,7 @@ import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
 import { getUserPermissions } from '@/utils/get-user-permissions'
 
-import { BadRequestError } from '../_errors/bad-request-error'
+import { NotFoundError } from '../_errors/not-found-error'
 import { UnauthorizedError } from '../_errors/unauthorized-error'
 
 export async function createJoinInstrument(app: FastifyInstance) {
@@ -52,7 +52,7 @@ export async function createJoinInstrument(app: FastifyInstance) {
         })
 
         if (!instruments) {
-          throw new BadRequestError('Instruments not found this organization.')
+          throw new NotFoundError('Instruments not found this organization.')
         }
 
         const { cannot } = getUserPermissions(userId, membership.role)

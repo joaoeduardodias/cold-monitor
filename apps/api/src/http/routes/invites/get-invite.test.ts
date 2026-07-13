@@ -13,14 +13,14 @@ describe('GET /invites/:inviteId', () => {
     vi.clearAllMocks()
   })
 
-  it('returns 400 when invite not found', async () => {
+  it('returns 404 when invite not found', async () => {
     prismaMock.invite.findUnique.mockResolvedValue(null)
     const app = await buildTestApp(getInvite)
     const response = await app.inject({
       method: 'GET',
       url: `/invites/${uuid('inv')}`,
     })
-    expect(response.statusCode).toBe(400)
+    expect(response.statusCode).toBe(404)
   })
 
   it('returns invite details', async () => {

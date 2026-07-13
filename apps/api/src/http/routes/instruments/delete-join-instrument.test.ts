@@ -32,7 +32,7 @@ describe('DELETE /organizations/:orgSlug/joinInstruments/:joinInstrumentId', () 
     expect(response.statusCode).toBe(401)
   })
 
-  it('returns 400 when join instrument not found', async () => {
+  it('returns 404 when join instrument not found', async () => {
     prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
     prismaMock.joinInstrument.findUnique.mockResolvedValue(null)
     const app = await buildTestApp(deleteJoinInstrument)
@@ -42,7 +42,7 @@ describe('DELETE /organizations/:orgSlug/joinInstruments/:joinInstrumentId', () 
       url: `/organizations/acme/joinInstruments/${uuid('join')}`,
       headers: authHeaders(token),
     })
-    expect(response.statusCode).toBe(400)
+    expect(response.statusCode).toBe(404)
   })
 
   it('deletes join instrument when admin', async () => {

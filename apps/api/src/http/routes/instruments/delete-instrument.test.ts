@@ -42,7 +42,7 @@ describe('DELETE /organizations/:orgSlug/instruments/:instrumentSlug', () => {
     expect(response.statusCode).toBe(401)
   })
 
-  it('returns 400 if instrument not found', async () => {
+  it('returns 404 if instrument not found', async () => {
     prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
     prismaMock.instrument.findUnique.mockResolvedValue(null)
     const app = await buildTestApp(deleteInstrument)
@@ -52,7 +52,7 @@ describe('DELETE /organizations/:orgSlug/instruments/:instrumentSlug', () => {
       url: '/organizations/acme/instruments/sensor',
       headers: authHeaders(token),
     })
-    expect(response.statusCode).toBe(400)
+    expect(response.statusCode).toBe(404)
   })
 
   it('returns 401 when viewer tries to delete', async () => {

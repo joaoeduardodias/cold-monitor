@@ -44,7 +44,7 @@ describe('POST /organizations/:slug/invites/:inviteId', () => {
     expect(response.statusCode).toBe(401)
   })
 
-  it('returns 400 when invite not found', async () => {
+  it('returns 404 when invite not found', async () => {
     prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
     prismaMock.invite.findUnique.mockResolvedValue(null)
     const app = await buildTestApp(revokeInvite)
@@ -54,7 +54,7 @@ describe('POST /organizations/:slug/invites/:inviteId', () => {
       url: `/organizations/acme/invites/${uuid('inv')}`,
       headers: authHeaders(token),
     })
-    expect(response.statusCode).toBe(400)
+    expect(response.statusCode).toBe(404)
   })
 
   it('revokes invite when admin', async () => {

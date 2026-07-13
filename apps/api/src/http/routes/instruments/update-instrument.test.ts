@@ -78,7 +78,7 @@ describe('PUT /organizations/:orgSlug/instruments', () => {
     expect(response.statusCode).toBe(204)
   })
 
-  it('returns 400 when no rows updated', async () => {
+  it('returns 404 when no rows updated', async () => {
     prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
     prismaMock.$transaction.mockImplementation(async (cb: (tx: typeof prismaMock) => Promise<unknown>) => {
       const tx = {
@@ -98,6 +98,6 @@ describe('PUT /organizations/:orgSlug/instruments', () => {
       headers: authHeaders(token),
       payload: { instruments: [item] },
     })
-    expect(response.statusCode).toBe(400)
+    expect(response.statusCode).toBe(404)
   })
 })

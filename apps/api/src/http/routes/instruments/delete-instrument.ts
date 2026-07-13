@@ -4,7 +4,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
 import { auth } from '@/http/middlewares/auth'
-import { BadRequestError } from '@/http/routes/_errors/bad-request-error'
+import { NotFoundError } from '@/http/routes/_errors/not-found-error'
 import { UnauthorizedError } from '@/http/routes/_errors/unauthorized-error'
 import { prisma } from '@/lib/prisma'
 import { getUserPermissions } from '@/utils/get-user-permissions'
@@ -45,7 +45,7 @@ export async function deleteInstrument(app: FastifyInstance) {
         })
 
         if (!instrument) {
-          throw new BadRequestError('Instrument not found.')
+          throw new NotFoundError('Instrument not found.')
         }
 
         const { cannot } = getUserPermissions(userId, membership.role)

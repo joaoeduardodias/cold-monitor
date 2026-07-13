@@ -22,7 +22,7 @@ describe('GET /pending-invites', () => {
     expect(response.statusCode).toBe(401)
   })
 
-  it('returns 400 if user not found', async () => {
+  it('returns 404 if user not found', async () => {
     prismaMock.user.findUnique.mockResolvedValue(null)
     const app = await buildTestApp(getPendingInvites)
     const token = await signToken(app, { sub: uuid('user') })
@@ -31,7 +31,7 @@ describe('GET /pending-invites', () => {
       url: '/pending-invites',
       headers: authHeaders(token),
     })
-    expect(response.statusCode).toBe(400)
+    expect(response.statusCode).toBe(404)
   })
 
   it('returns invites for user email', async () => {

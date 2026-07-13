@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
 
-import { BadRequestError } from '../_errors/bad-request-error'
+import { NotFoundError } from '../_errors/not-found-error'
 
 export async function getPendingInvites(app: FastifyInstance) {
   app
@@ -52,7 +52,7 @@ export async function getPendingInvites(app: FastifyInstance) {
         })
 
         if (!user) {
-          throw new BadRequestError('User not found.')
+          throw new NotFoundError('User not found.')
         }
 
         const invites = await prisma.invite.findMany({

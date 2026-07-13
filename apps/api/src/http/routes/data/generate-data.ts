@@ -11,6 +11,7 @@ import {
 import { getUserPermissions } from '@/utils/get-user-permissions'
 
 import { BadRequestError } from '../_errors/bad-request-error'
+import { NotFoundError } from '../_errors/not-found-error'
 import { UnauthorizedError } from '../_errors/unauthorized-error'
 
 export async function generateData(app: FastifyInstance) {
@@ -85,7 +86,7 @@ export async function generateData(app: FastifyInstance) {
         })
 
         if (!instrument) {
-          throw new BadRequestError('Instrument not found.')
+          throw new NotFoundError('Instrument not found.')
         }
         if (startDate >= endDate) {
           throw new BadRequestError(

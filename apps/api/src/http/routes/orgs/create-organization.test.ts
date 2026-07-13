@@ -29,7 +29,7 @@ describe('POST /organization', () => {
     expect(response.statusCode).toBe(401)
   })
 
-  it('returns 400 if user not found', async () => {
+  it('returns 404 if user not found', async () => {
     prismaMock.user.findUnique.mockResolvedValue(null)
     const app = await buildTestApp(createOrganization)
     const token = await signToken(app, { sub: uuid('user') })
@@ -39,7 +39,7 @@ describe('POST /organization', () => {
       headers: authHeaders(token),
       payload: { name: 'Acme' },
     })
-    expect(response.statusCode).toBe(400)
+    expect(response.statusCode).toBe(404)
   })
 
   it('returns 400 when domain already exists', async () => {

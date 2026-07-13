@@ -35,7 +35,7 @@ describe('PATCH /organizations/:orgSlug/instruments/:instrumentId', () => {
     expect(response.statusCode).toBe(401)
   })
 
-  it('returns 400 when instrument not found', async () => {
+  it('returns 404 when instrument not found', async () => {
     prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
     prismaMock.instrument.findUnique.mockResolvedValue(null)
     const app = await buildTestApp(updateDifferentialInstrument)
@@ -46,7 +46,7 @@ describe('PATCH /organizations/:orgSlug/instruments/:instrumentId', () => {
       headers: authHeaders(token),
       payload: { differential: 2 },
     })
-    expect(response.statusCode).toBe(400)
+    expect(response.statusCode).toBe(404)
   })
 
   it('updates differential for admin', async () => {

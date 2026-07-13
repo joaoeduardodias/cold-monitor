@@ -54,7 +54,7 @@ describe('POST /organizations/:orgSlug/instruments/:instrumentId/command', () =>
     expect(response.statusCode).toBe(401)
   })
 
-  it('returns 400 if instrument missing or wrong org', async () => {
+  it('returns 404 if instrument missing or wrong org', async () => {
     prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
     prismaMock.instrument.findUnique.mockResolvedValue(null)
     const app = await buildTestApp(sendInstrumentCommand)
@@ -65,7 +65,7 @@ describe('POST /organizations/:orgSlug/instruments/:instrumentId/command', () =>
       headers: authHeaders(token),
       payload,
     })
-    expect(response.statusCode).toBe(400)
+    expect(response.statusCode).toBe(404)
   })
 
   it('returns 400 when no collector agent connected', async () => {

@@ -7,7 +7,7 @@ import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
 import { getUserPermissions } from '@/utils/get-user-permissions'
 
-import { BadRequestError } from '../_errors/bad-request-error'
+import { NotFoundError } from '../_errors/not-found-error'
 import { UnauthorizedError } from '../_errors/unauthorized-error'
 
 export async function updateDifferentialInstrument(app: FastifyInstance) {
@@ -56,7 +56,7 @@ export async function updateDifferentialInstrument(app: FastifyInstance) {
         })
 
         if (!instrument) {
-          throw new BadRequestError('Instrumento não encontrado.')
+          throw new NotFoundError('Instrumento não encontrado.')
         }
 
         const authInstrument = instrumentSchema.parse(instrument)

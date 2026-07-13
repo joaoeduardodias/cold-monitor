@@ -6,7 +6,7 @@ import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
 import { getUserPermissions } from '@/utils/get-user-permissions'
 
-import { BadRequestError } from '../_errors/bad-request-error'
+import { NotFoundError } from '../_errors/not-found-error'
 import { UnauthorizedError } from '../_errors/unauthorized-error'
 
 export async function updateData(app: FastifyInstance) {
@@ -64,7 +64,7 @@ export async function updateData(app: FastifyInstance) {
               })
 
               if (result.count === 0) {
-                throw new BadRequestError(
+                throw new NotFoundError(
                   `Instrument data not found: ${item.id}`,
                 )
               }

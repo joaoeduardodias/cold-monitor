@@ -6,6 +6,7 @@ import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
 
 import { BadRequestError } from '../_errors/bad-request-error'
+import { NotFoundError } from '../_errors/not-found-error'
 
 export async function rejectInvite(app: FastifyInstance) {
   app
@@ -37,7 +38,7 @@ export async function rejectInvite(app: FastifyInstance) {
         })
 
         if (!invite) {
-          throw new BadRequestError('Invite not found or expired.')
+          throw new NotFoundError('Invite not found or expired.')
         }
 
         const user = await prisma.user.findUnique({
@@ -47,7 +48,7 @@ export async function rejectInvite(app: FastifyInstance) {
         })
 
         if (!user) {
-          throw new BadRequestError('User not found.')
+          throw new NotFoundError('User not found.')
         }
 
         if (invite.email !== user.email) {
