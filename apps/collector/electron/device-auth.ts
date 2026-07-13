@@ -1,5 +1,4 @@
 import axios from 'axios'
-import { app } from 'electron'
 import log from 'electron-log'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -51,8 +50,10 @@ function normalizeExternalDeviceConfig(raw: Record<string, unknown>): ExternalDe
 }
 
 export function readExternalDeviceConfig(): ExternalDeviceConfig | null {
+  // `userData/config.json` fica de fora: é o arquivo do próprio electron-store
+  // (formato aninhado `{ config: {...} }`), não um config de provisionamento —
+  // incluí-lo gerava o aviso "Ignoring invalid config.json" a cada inicialização.
   const candidates = [
-    path.join(app.getPath('userData'), 'config.json'),
     path.join(path.dirname(process.execPath), 'config.json'),
     path.join(process.resourcesPath, 'config.json'),
     path.join(process.resourcesPath, '..', 'config.json'),

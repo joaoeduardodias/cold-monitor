@@ -20,4 +20,20 @@ test.describe('navigation', () => {
 
     await expect(page).toHaveURL(/\/auth\/sign-up/)
   })
+
+  test('signs out stale sessions instead of crashing', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    // Cookie presente mas inválido (token expirado ou usuário removido): a API
+    // responde 401 e a página deve encerrar a sessão, não estourar um erro 500.
+    await context.addCookies([
+      { name: 'token', value: 'stale.invalid.token', url: baseURL! },
+    ])
+
+    await page.goto('/select-organization')
+
+    await expect(page).toHaveURL(/\/auth\/sign-in/)
+  })
 })
