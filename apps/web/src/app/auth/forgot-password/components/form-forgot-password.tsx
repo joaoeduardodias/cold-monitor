@@ -30,7 +30,7 @@ export function FormForgotPassword() {
           <AlertDescription>{message}</AlertDescription>
         </Alert>
 
-        <Button asChild className="w-full">
+        <Button asChild className="h-11 w-full">
           <Link href="/auth/sign-in">
             <ArrowLeft className="mr-2 size-4" />
             Voltar ao login
@@ -54,13 +54,13 @@ export function FormForgotPassword() {
           <Label htmlFor="email">Email</Label>
 
           <div className="relative">
-            <Mail className="text-muted-foreground absolute top-3 left-3 size-4" />
+            <Mail className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
 
             <Input
               id="email"
               name="email"
               placeholder="seu@email.com"
-              className="pl-10"
+              className="h-11 pl-10"
             />
           </div>
 
@@ -71,7 +71,11 @@ export function FormForgotPassword() {
       </CardContent>
 
       <CardFooter className="flex flex-col space-y-4">
-        <Button type="submit" className="w-full" disabled={isPending}>
+        <Button
+          type="submit"
+          className="h-11 w-full cursor-pointer"
+          disabled={isPending}
+        >
           {isPending ? (
             <>
               <Loader2 className="mr-2 size-4 animate-spin" />
