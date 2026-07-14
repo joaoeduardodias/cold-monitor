@@ -169,7 +169,10 @@ export function FormSignUp() {
 
         <div className="text-center text-sm text-gray-600">
           Já possui conta?{' '}
-          <Link href="/auth/sign-in" className="font-medium underline">
+          <Link
+            href="/auth/sign-in"
+            className="font-medium text-blue-600 hover:underline"
+          >
             Fazer login
           </Link>
         </div>

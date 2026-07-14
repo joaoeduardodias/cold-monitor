@@ -12,7 +12,7 @@ export function AuthCardHeader({ title, description }: AuthCardHeaderProps) {
     <CardHeader className="space-y-1">
       <div className="mb-2 flex flex-col items-center gap-2">
         <div className="rounded-2xl bg-linear-to-br from-blue-600 to-blue-700 p-3 shadow-lg shadow-blue-600/20">
-          <Gauge className="h-8 w-8 text-white" />
+          <Gauge className="h-8 w-8 text-white" aria-hidden="true" />
         </div>
         <span className="text-foreground text-lg font-semibold tracking-tight">
           ColdMonitor
