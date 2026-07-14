@@ -15,7 +15,7 @@ export function ButtonGoogle({ isPending }: ButtonGoogleProps) {
       type="button"
       onClick={() => signInWithGoogle()}
       variant="outline"
-      className="w-full cursor-pointer"
+      className="h-11 w-full cursor-pointer"
       disabled={isPending}
     >
       <Image src={googleIcon} alt="" unoptimized className="size-4" />

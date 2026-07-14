@@ -1,11 +1,5 @@
-import { Gauge } from 'lucide-react'
-
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { AuthCardHeader } from '@/components/auth-card-header'
+import { Card } from '@/components/ui/card'
 
 import { FormSignIn } from './components/form-sign-in'
 
@@ -23,21 +17,11 @@ export default async function SignInPage({
   const googleError = error ? (googleErrors[error] ?? null) : null
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader className="space-y-1">
-        <div className="mb-2 flex items-center justify-center gap-3">
-          <div className="rounded-2xl bg-linear-to-br from-blue-600 to-blue-700 p-3 shadow-lg">
-            <Gauge className="h-8 w-8 text-white" />
-          </div>
-        </div>
-        <CardTitle className="text-center text-2xl">
-          Entrar no sistema
-        </CardTitle>
-
-        <CardDescription className="text-center">
-          Use suas credenciais para acessar o ColdMonitor
-        </CardDescription>
-      </CardHeader>
+    <Card className="w-full max-w-md border-black/5 shadow-xl shadow-blue-950/10">
+      <AuthCardHeader
+        title="Entrar no sistema"
+        description="Use suas credenciais para acessar o ColdMonitor"
+      />
       <FormSignIn googleError={googleError} />
     </Card>
   )

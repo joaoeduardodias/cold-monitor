@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
+import { AuthDivider } from '@/components/auth-divider'
 import { ButtonGoogle } from '@/components/button-google'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -57,6 +58,7 @@ export function FormSignIn({ googleError }: FormSignInProps) {
             type="text"
             name="email"
             placeholder="seu@email.com"
+            className="h-11"
           />
 
           {errors?.email && (
@@ -73,6 +75,7 @@ export function FormSignIn({ googleError }: FormSignInProps) {
               type={showPassword ? 'text' : 'password'}
               name="password"
               placeholder="••••••••"
+              className="h-11"
             />
 
             <button
@@ -106,7 +109,7 @@ export function FormSignIn({ googleError }: FormSignInProps) {
       <CardFooter className="flex flex-col space-y-4">
         <Button
           type="submit"
-          className="w-full cursor-pointer"
+          className="h-11 w-full cursor-pointer"
           disabled={isPending}
         >
           {isPending ? (
@@ -118,6 +121,7 @@ export function FormSignIn({ googleError }: FormSignInProps) {
             'Entrar'
           )}
         </Button>
+        <AuthDivider />
         <ButtonGoogle isPending={isPending} />
         <div className="text-center text-sm text-gray-600">
           Não tem uma conta?{' '}
