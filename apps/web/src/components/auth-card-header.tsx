@@ -1,10 +1,6 @@
 import { Gauge } from 'lucide-react'
 
-import {
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 interface AuthCardHeaderProps {
   title: string
