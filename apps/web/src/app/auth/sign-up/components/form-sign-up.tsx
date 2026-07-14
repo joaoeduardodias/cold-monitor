@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
+import { AuthDivider } from '@/components/auth-divider'
 import { ButtonGoogle } from '@/components/button-google'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -45,7 +46,12 @@ export function FormSignUp() {
 
         <div className="space-y-2">
           <Label htmlFor="name">Nome</Label>
-          <Input id="name" name="name" placeholder="Seu nome completo" />
+          <Input
+            id="name"
+            name="name"
+            placeholder="Seu nome completo"
+            className="h-11"
+          />
           {errors?.name && (
             <p className="ml-1 text-xs text-red-600">{errors.name[0]}</p>
           )}
@@ -53,7 +59,12 @@ export function FormSignUp() {
 
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" placeholder="seu@email.com" />
+          <Input
+            id="email"
+            name="email"
+            placeholder="seu@email.com"
+            className="h-11"
+          />
           {errors?.email && (
             <p className="ml-1 text-xs text-red-600">{errors.email[0]}</p>
           )}
@@ -67,6 +78,7 @@ export function FormSignUp() {
               name="password"
               type={showPassword ? 'text' : 'password'}
               placeholder="••••••••"
+              className="h-11"
             />
 
             <button
@@ -96,6 +108,7 @@ export function FormSignUp() {
               name="confirmPassword"
               type={showConfirmPassword ? 'text' : 'password'}
               placeholder="••••••••"
+              className="h-11"
             />
             <button
               type="button"
@@ -137,7 +150,11 @@ export function FormSignUp() {
       </CardContent>
 
       <CardFooter className="flex flex-col space-y-4">
-        <Button type="submit" className="w-full" disabled={isPending}>
+        <Button
+          type="submit"
+          className="h-11 w-full cursor-pointer"
+          disabled={isPending}
+        >
           {isPending ? (
             <>
               <Loader2 className="mr-2 size-4 animate-spin" />
@@ -147,6 +164,7 @@ export function FormSignUp() {
             'Criar conta'
           )}
         </Button>
+        <AuthDivider />
         <ButtonGoogle isPending={isPending} />
 
         <div className="text-center text-sm text-gray-600">
