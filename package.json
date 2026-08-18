@@ -1,5 +1,5 @@
 {
-  "name": "sass-cold-monitor",
+  "name": "cold-monitor",
   "private": true,
   "scripts": {
     "build": "turbo run build",
