@@ -13,6 +13,10 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "test:integration": {
+      "cache": false,
+      "passThroughEnv": ["DATABASE_URL"]
+    },
     "check-types": {
       "dependsOn": ["^check-types"]
     },

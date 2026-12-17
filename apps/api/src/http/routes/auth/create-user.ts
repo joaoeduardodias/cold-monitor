@@ -57,6 +57,7 @@ export async function createUser(app: FastifyInstance) {
             ? {
               create: {
                 organizationId: autoJoinOrganization.id,
+                isActive: false,
               },
             }
             : undefined,

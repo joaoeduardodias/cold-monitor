@@ -125,8 +125,8 @@ export async function getData(app: FastifyInstance) {
         })
 
         const instrument = instrumentBySlug ??
-          await prisma.instrument.findUnique({
-            where: { id: instrumentSlug },
+          await prisma.instrument.findFirst({
+            where: { id: instrumentSlug, organizationId: organization.id },
             select: {
               id: true,
               name: true,
@@ -172,8 +172,12 @@ export async function getData(app: FastifyInstance) {
           })
         }
 
-        const joinInstrument = await prisma.joinInstrument.findUnique({
-          where: { id: instrumentSlug },
+        const joinInstrument = await prisma.joinInstrument.findFirst({
+          where: {
+            id: instrumentSlug,
+            firstInstrument: { organizationId: organization.id },
+            secondInstrument: { organizationId: organization.id },
+          },
           select: {
             id: true,
             name: true,

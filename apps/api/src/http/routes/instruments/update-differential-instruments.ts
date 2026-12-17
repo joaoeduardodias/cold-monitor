@@ -37,7 +37,7 @@ export async function updateDifferentialInstrument(app: FastifyInstance) {
       async (request, reply) => {
         const { orgSlug } = request.params
         const userId = await request.getCurrentUserId()
-        const { membership } = await request.getUserMembership(orgSlug)
+        const { membership, organization } = await request.getUserMembership(orgSlug)
         const { cannot } = getUserPermissions(userId, membership.role)
 
         const { differential } = request.body
@@ -45,7 +45,7 @@ export async function updateDifferentialInstrument(app: FastifyInstance) {
 
         const instrument = await prisma.instrument.findUnique({
           where: {
-            id: instrumentId,
+            id: instrumentId, organizationId: organization.id,
           },
           select: {
             idSitrad: true,

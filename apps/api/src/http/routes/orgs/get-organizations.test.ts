@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { authHeaders, buildTestApp, makePrismaMock, signToken, uuid } from '@/test/helpers'
+import {
+  authHeaders,
+  buildTestApp,
+  makePrismaMock,
+  signToken,
+  uuid,
+} from '@/test/helpers'
 
 const prismaMock = makePrismaMock()
 
@@ -41,4 +47,24 @@ describe('GET /organizations', () => {
     expect(response.statusCode).toBe(200)
     expect(response.json().organizations[0].role).toBe('ADMIN')
   })
+})
+
+it('limits organizations and returned roles to active memberships', async () => {
+  const app = await buildTestApp(getOrganizations)
+  prismaMock.organization.findMany.mockResolvedValue([])
+  const userId = uuid('user')
+  const response = await app.inject({
+    method: 'GET',
+    url: '/organizations',
+    headers: authHeaders(await signToken(app, { sub: userId })),
+  })
+  expect(response.statusCode).toBe(200)
+  expect(prismaMock.organization.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { members: { some: { userId, isActive: true } } },
+      select: expect.objectContaining({
+        members: expect.objectContaining({ where: { userId, isActive: true } }),
+      }),
+    }),
+  )
 })

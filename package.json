@@ -8,6 +8,7 @@
     "dist:collector": "pnpm --filter @cold-monitor/collector dist",
     "lint": "turbo run lint",
     "test": "turbo run test",
+    "test:integration": "turbo run test:integration",
     "test:e2e": "pnpm --filter web test:e2e"
   },
   "devDependencies": {

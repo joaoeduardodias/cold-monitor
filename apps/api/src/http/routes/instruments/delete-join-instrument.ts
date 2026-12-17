@@ -34,11 +34,14 @@ export async function deleteJoinInstrument(app: FastifyInstance) {
         const { joinInstrumentId, orgSlug } = request.params
 
         const userId = await request.getCurrentUserId()
-        const { membership } = await request.getUserMembership(orgSlug)
+        const { membership, organization } =
+          await request.getUserMembership(orgSlug)
 
         const joinInstrument = await prisma.joinInstrument.findUnique({
           where: {
             id: joinInstrumentId,
+            firstInstrument: { organizationId: organization.id },
+            secondInstrument: { organizationId: organization.id },
           },
           select: {
             firstInstrument: {
@@ -61,14 +64,18 @@ export async function deleteJoinInstrument(app: FastifyInstance) {
         }
 
         const { cannot } = getUserPermissions(userId, membership.role)
-        const authFirstInstrument = instrumentSchema.parse(
-          joinInstrument.firstInstrument,
-        )
-        const authSecondInstrument = instrumentSchema.parse(
-          joinInstrument.secondInstrument,
-        )
+        const authFirstInstrument = instrumentSchema.parse({
+          __typename: 'Instrument',
+          id: joinInstrument.firstInstrument.id,
+          organization_id: organization.id,
+        })
+        const authSecondInstrument = instrumentSchema.parse({
+          __typename: 'Instrument',
+          id: joinInstrument.secondInstrument.id,
+          organization_id: organization.id,
+        })
         if (
-          cannot('delete', authFirstInstrument) &&
+          cannot('delete', authFirstInstrument) ||
           cannot('delete', authSecondInstrument)
         ) {
           throw new UnauthorizedError(
@@ -79,6 +86,8 @@ export async function deleteJoinInstrument(app: FastifyInstance) {
         await prisma.joinInstrument.delete({
           where: {
             id: joinInstrumentId,
+            firstInstrument: { organizationId: organization.id },
+            secondInstrument: { organizationId: organization.id },
           },
         })
 

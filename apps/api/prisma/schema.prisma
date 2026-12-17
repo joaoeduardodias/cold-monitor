@@ -108,7 +108,7 @@ model NotificationSettings {
 model Instrument {
   id                     String           @id @default(uuid())
   name                   String
-  slug                   String           @unique
+  slug                   String
   type                   InstrumentType
   model                  Int
   orderDisplay           Int              @default(autoincrement()) @map("order_display")
@@ -140,6 +140,9 @@ model InstrumentData {
   instrumentId String     @map("instrument_id")
   instrument   Instrument @relation(fields: [instrumentId], references: [id])
 
+  batchId      String?    @map("batch_id") @db.Uuid
+
+  @@unique([instrumentId, batchId])
   @@index([instrumentId, createdAt], map: "instrument_time_index")
   @@map("instrument_data")
 }

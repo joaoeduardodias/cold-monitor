@@ -39,10 +39,10 @@ export function InstrumentCard({
   const hasInstrumentError = instrument.error || instrument.isSensorError
   const isFailureState = communicationFailure || hasInstrumentError
   const failureMessage = instrument.isSensorError
-    ? 'Erro de Sensor'
+    ? 'Erro de sensor'
     : hasInstrumentError
       ? 'Erro de comunicação'
-      : 'Falha de comunicação'
+      : 'Sem leitura recente'
 
   return (
     <Link
@@ -66,8 +66,8 @@ export function InstrumentCard({
             </div>
             <div className="flex w-full items-center justify-between gap-1">
               {isFailureState ? (
-                <Badge className="bg-red-500 hover:bg-red-500">
-                  {failureMessage}
+                <Badge className="bg-red-700 text-white hover:bg-red-700">
+                  Offline
                 </Badge>
               ) : (
                 getOperationalStatusBadge(instrument.operationalStatus)
@@ -88,15 +88,15 @@ export function InstrumentCard({
               </div>
               {instrument.isSensorError ? (
                 <p className="text-xs text-red-600">
-                  O sensor reportou erro na leitura.
+                  O sensor não forneceu uma leitura válida.
                 </p>
               ) : hasInstrumentError ? (
                 <p className="text-xs text-red-600">
-                  O instrumento reportou erro de comunicação.
+                  Não foi possível consultar o instrumento no Sitrad.
                 </p>
               ) : (
                 <p className="text-xs text-red-600">
-                  O instrumento não recebeu leituras do websocket.
+                  Nenhuma leitura recebida nos últimos 10 segundos.
                 </p>
               )}
             </div>
@@ -131,7 +131,7 @@ export function InstrumentCard({
             <div
               className={`font-medium ${isFailureState ? 'text-red-700' : 'text-green-600'}`}
             >
-              {instrument.setpoint !== null
+              {!isFailureState && instrument.setpoint !== null
                 ? `${instrument.setpoint.toFixed(1)}${unit}`
                 : '--'}
             </div>
@@ -141,7 +141,7 @@ export function InstrumentCard({
             <div
               className={`font-medium ${isFailureState ? 'text-red-700' : 'text-purple-600'}`}
             >
-              {instrument.differential !== null
+              {!isFailureState && instrument.differential !== null
                 ? `${instrument.differential.toFixed(1)}${unit}`
                 : '--'}
             </div>

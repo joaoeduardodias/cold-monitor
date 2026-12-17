@@ -1,61 +1,57 @@
 import { prisma } from '@/lib/prisma'
 import type { InstrumentWebSocket } from './schemas/agent'
 
-
-
 export async function handleValuesInstruments(
   payload: InstrumentWebSocket,
+  organizationId: string,
+  batch?: { batchId: string; capturedAt: Date },
 ) {
-  const instrumentsSlug = payload.map((reading) => reading.slug)
+  const valid = payload.filter(
+    (r) => !r.error && !r.isSensorError && Number.isFinite(r.value),
+  )
+  if (!valid.length) return []
 
   const instruments = await prisma.instrument.findMany({
-    where: {
-      slug: { in: instrumentsSlug },
-    },
+    where: { organizationId, slug: { in: valid.map((r) => r.slug) } },
     select: {
       id: true,
       slug: true,
+      idSitrad: true,
       minValue: true,
       maxValue: true,
     },
   })
-
-  const map = new Map(instruments.map((instrument) => [instrument.slug, instrument]))
-
-  const toSave = payload.flatMap((reading) => {
-    const inst = map.get(reading.slug)
-    if (!inst) {
+  const bySlug = new Map(instruments.map((i) => [i.slug, i]))
+  const readings = valid.flatMap((reading) => {
+    const instrument = bySlug.get(reading.slug)
+    if (
+      !instrument ||
+      (instrument.idSitrad !== null && instrument.idSitrad !== reading.idSitrad)
+    )
       return []
-    }
-    return [{
-      instrumentId: inst.id,
-      idSitrad: reading.idSitrad,
-      name: reading.name,
-      slug: reading.slug,
-      model: reading.model,
-      type: reading.type,
-      organizationId: reading.organizationId,
-      minValue: inst.minValue,
-      maxValue: inst.maxValue,
-      value: reading.value,
-      status: reading.status,
-      isFan: reading.isFan,
-      error: reading.error,
-      isSensorError: reading.isSensorError,
-      setPoint: reading.setPoint,
-      differential: reading.differential,
-    }]
+    return [
+      {
+        ...reading,
+        organizationId,
+        instrumentId: instrument.id,
+        minValue: instrument.minValue,
+        maxValue: instrument.maxValue,
+      },
+    ]
   })
-
-  if (toSave.length > 0) {
-    await prisma.instrumentData.createMany({
-      data: toSave.map((entry) => ({
-        instrumentId: entry.instrumentId,
-        data: entry.value,
-        editData: entry.value,
-      })),
-    })
-  }
-
-  return toSave
+  if (batch && readings.length !== valid.length)
+    throw new Error('Incomplete instrument mapping')
+  const inserted = await prisma.instrumentData.createManyAndReturn({
+    data: readings.map(({ instrumentId, value }) => ({
+      instrumentId,
+      data: value,
+      editData: value,
+      batchId: batch?.batchId,
+      createdAt: batch?.capturedAt,
+    })),
+    skipDuplicates: true,
+    select: { instrumentId: true },
+  })
+  const saved = new Set(inserted.map((row) => row.instrumentId))
+  return readings.filter((r) => saved.has(r.instrumentId))
 }

@@ -60,7 +60,7 @@ describe('POST /users', () => {
     expect(response.statusCode).toBe(201)
     const arg = prismaMock.user.create.mock.calls[0][0]
     expect(arg.data.member_on).toEqual({
-      create: { organizationId: 'org-1' },
+      create: { organizationId: 'org-1', isActive: false },
     })
   })
 

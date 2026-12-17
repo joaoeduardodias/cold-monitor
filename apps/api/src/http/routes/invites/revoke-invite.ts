@@ -44,7 +44,7 @@ export async function revokeInvite(app: FastifyInstance) {
 
         const invite = await prisma.invite.findUnique({
           where: {
-            id: inviteId,
+            id: inviteId, organizationId: organization.id,
           },
         })
 

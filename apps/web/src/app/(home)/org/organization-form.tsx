@@ -97,11 +97,11 @@ export function OrganizationForm({
           </div>
           <label htmlFor="shouldAttachUsersByDomain" className="space-y-1">
             <span className="text-sm leading-none font-medium">
-              Auto-join novos usuários.
+              Vincular novos usuários pelo domínio.
             </span>
             <p className="text-muted-foreground text-sm">
-              Isso trará automaticamente todos os membros com o mesmo domínio de
-              e-mail para esta empresa.
+              Novos usuários com esse domínio de e-mail ficarão inativos até
+              que um administrador libere o acesso.
             </p>
           </label>
         </div>

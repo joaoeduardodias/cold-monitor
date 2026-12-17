@@ -58,7 +58,7 @@ export async function generateData(app: FastifyInstance) {
       async (request, reply) => {
         const { orgSlug, instrumentId } = request.params
         const userId = await request.getCurrentUserId()
-        const { membership } = await request.getUserMembership(orgSlug)
+        const { membership, organization } = await request.getUserMembership(orgSlug)
         const { cannot } = getUserPermissions(userId, membership.role)
 
         if (cannot('create', 'InstrumentData')) {
@@ -77,7 +77,7 @@ export async function generateData(app: FastifyInstance) {
         } = request.body
         const instrument = await prisma.instrument.findUnique({
           where: {
-            id: instrumentId,
+            id: instrumentId, organizationId: organization.id,
           },
           select: {
             id: true,

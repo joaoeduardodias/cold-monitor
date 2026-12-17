@@ -51,7 +51,7 @@ export async function createJoinInstrument(app: FastifyInstance) {
           },
         })
 
-        if (!instruments) {
+        if (instruments.length !== 2) {
           throw new NotFoundError('Instruments not found this organization.')
         }
 

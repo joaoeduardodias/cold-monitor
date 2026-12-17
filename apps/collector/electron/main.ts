@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { app, BrowserWindow, ipcMain } from 'electron'
 import log from 'electron-log'
-import https from 'node:https'
+import { sitradTransport } from './sitrad-transport'
 import path from 'node:path'
 import WebSocket from 'ws'
 import { startAppCollector, stopCollector, type CollectorRuntimeEvent, setCollectorRuntimeEventHandler } from './collector-service'
@@ -21,7 +21,7 @@ process.on('unhandledRejection', (reason) => {
 
 app.disableHardwareAcceleration()
 
-const agent = new https.Agent({ rejectUnauthorized: false })
+
 
 function broadcastCollectorEvent(event: CollectorRuntimeEvent) {
   const windows = BrowserWindow.getAllWindows()
@@ -157,7 +157,7 @@ ipcMain.handle('test-sitrad-api', async (_e, config) => {
     const base = mergedConfig.sitradUrl.replace(/\/+$/, '')
     const r = await axios.get(`${base}/instruments`, {
       auth: { username: mergedConfig.username, password: mergedConfig.password },
-      httpsAgent: agent,
+      ...sitradTransport(base),
       timeout: 3000,
       validateStatus: () => true,
       headers: {

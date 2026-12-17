@@ -1450,7 +1450,8 @@ export const InstrumentDataScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   userEditData: 'userEditData',
-  instrumentId: 'instrumentId'
+  instrumentId: 'instrumentId',
+  batchId: 'batchId'
 } as const
 
 export type InstrumentDataScalarFieldEnum = (typeof InstrumentDataScalarFieldEnum)[keyof typeof InstrumentDataScalarFieldEnum]

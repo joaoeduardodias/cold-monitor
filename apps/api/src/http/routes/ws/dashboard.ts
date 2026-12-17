@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import type { WebSocket } from 'ws'
 
+import { userSession } from '@/utils/user-session'
 import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
 import { dashboardConnectionsByOrg } from '@/realtime/dashboard-connections'
@@ -27,17 +28,33 @@ export async function dashboardWs(app: FastifyInstance) {
       response: websocketHandshakeResponse,
     },
     wsHandler: (conn: WebSocket) => {
+      // orgId só passa a valer depois que o AUTH conclui. Guardar o valor
+      // registrado separadamente evita que um segundo AUTH deixe o socket
+      // órfão no Set da organização anterior.
       let orgId: string | null = null
+
+      const unregister = () => {
+        if (!orgId) return
+
+        const connections = dashboardConnectionsByOrg.get(orgId)
+        if (!connections) return
+
+        connections.delete(conn)
+        if (connections.size === 0) {
+          dashboardConnectionsByOrg.delete(orgId)
+        }
+      }
 
       conn.on('message', async (msg: Buffer) => {
         try {
           const raw = JSON.parse(msg.toString())
 
           if (raw.type === 'AUTH') {
-            orgId = raw.payload?.organizationId
+            const requestedOrgId: string | undefined =
+              raw.payload?.organizationId
             const token = raw.payload?.token
 
-            if (!orgId) {
+            if (!requestedOrgId) {
               conn.send(
                 JSON.stringify({
                   type: 'AUTH_ERROR',
@@ -59,11 +76,11 @@ export async function dashboardWs(app: FastifyInstance) {
               return
             }
 
-            const decoded = app.jwt.verify<{ sub: string }>(token)
+            const decoded = userSession.parse(app.jwt.verify(token))
             const userId = decoded.sub
 
             const org = await prisma.organization.findUnique({
-              where: { id: orgId },
+              where: { id: requestedOrgId },
             })
             if (!org) {
               conn.send(
@@ -108,6 +125,12 @@ export async function dashboardWs(app: FastifyInstance) {
               return
             }
 
+            // Um AUTH repetido reaponta o socket: sai do Set anterior antes
+            // de entrar no novo, senão a organização antiga segue com uma
+            // referência morta que nunca é limpa no close.
+            unregister()
+            orgId = org.id
+
             if (!dashboardConnectionsByOrg.has(orgId)) {
               dashboardConnectionsByOrg.set(orgId, new Set())
             }
@@ -148,14 +171,7 @@ export async function dashboardWs(app: FastifyInstance) {
         }
       })
 
-      conn.on('close', () => {
-        if (orgId && dashboardConnectionsByOrg.has(orgId)) {
-          dashboardConnectionsByOrg.get(orgId)!.delete(conn)
-          if (dashboardConnectionsByOrg.get(orgId)!.size === 0) {
-            dashboardConnectionsByOrg.delete(orgId)
-          }
-        }
-      })
+      conn.on('close', unregister)
     },
     handler: async (_request, reply) => {
       return reply.code(426).send({

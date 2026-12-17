@@ -51,7 +51,7 @@ export async function resolveAgentDeviceToken({
   })
 
   await prisma.collectorDevice.update({
-    where: { id: deviceId },
+    where: { id: deviceId, token: presentedToken, isActive:true },
     data: { token, setupToken: null },
   })
 

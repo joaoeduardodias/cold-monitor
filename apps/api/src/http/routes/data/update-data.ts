@@ -40,7 +40,7 @@ export async function updateData(app: FastifyInstance) {
       async (request, reply) => {
         const { orgSlug } = request.params
         const userId = await request.getCurrentUserId()
-        const { membership } = await request.getUserMembership(orgSlug)
+        const { membership, organization } = await request.getUserMembership(orgSlug)
 
         const { cannot } = getUserPermissions(userId, membership.role)
 
@@ -56,7 +56,7 @@ export async function updateData(app: FastifyInstance) {
           await Promise.all(
             data.map(async (item) => {
               const result = await tx.instrumentData.updateMany({
-                where: { id: item.id },
+                where: { id: item.id, instrument: { organizationId: organization.id } },
                 data: {
                   editData: item.editData,
                   userEditData: userId,

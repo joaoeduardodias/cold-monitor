@@ -1,3 +1,8 @@
+import { randomUUID } from 'node:crypto'
+import {
+  resolveAgentDeviceToken,
+  type AgentTokenPayload,
+} from '@/utils/websocket/resolve-agent-device-token'
 import { env } from '@cold-monitor/env'
 import type { FastifyInstance } from 'fastify'
 import type WebSocket from 'ws'
@@ -54,12 +59,16 @@ export async function agentWs(app: FastifyInstance) {
     schema: {
       tags: ['WebSocket'],
       summary: 'Handshake do WebSocket para agents.',
-      description: 'Endpoint HTTP GET usado para iniciar a conexao WebSocket dos agents.',
+      description:
+        'Endpoint HTTP GET usado para iniciar a conexao WebSocket dos agents.',
       operationId: 'agentWs',
       response: websocketHandshakeResponse,
     },
     wsHandler: (conn: WebSocket) => {
       let authenticatedOrgId: string | null = null
+      let deviceToken = ''
+      let expiresAt = 0
+      let deviceUserId = ''
 
       conn.on('message', async (message: Buffer) => {
         try {
@@ -80,9 +89,10 @@ export async function agentWs(app: FastifyInstance) {
             }
 
             const { organizationId } = parsedAuth.data
-            const rawToken = parsedAuth.data.token
-              ?? parsedAuth.data.deviceToken
-              ?? parsedAuth.data.device_token
+            const rawToken =
+              parsedAuth.data.token ??
+              parsedAuth.data.deviceToken ??
+              parsedAuth.data.device_token
             const token = normalizeAuthToken(rawToken)
 
             if (!token) {
@@ -96,9 +106,20 @@ export async function agentWs(app: FastifyInstance) {
               return
             }
 
-            let decoded: { sub: string; organizationId?: string }
+            let decoded: AgentTokenPayload
             try {
-              decoded = app.jwt.verify<{ sub: string; organizationId?: string }>(token)
+              decoded = app.jwt.verify<AgentTokenPayload>(token)
+              if (
+                !decoded.sub ||
+                !decoded.organizationId ||
+                !decoded.exp ||
+                (decoded.scope !== undefined &&
+                  !['collector_setup', 'collector_device'].includes(
+                    decoded.scope,
+                  ))
+              ) {
+                throw new Error('Invalid device claims')
+              }
             } catch (error) {
               console.error('Agent auth token verification failed', error)
               conn.send(
@@ -114,7 +135,8 @@ export async function agentWs(app: FastifyInstance) {
             try {
               const userId = decoded.sub
               const tokenOrganizationId = decoded.organizationId
-              const resolvedOrganizationId = organizationId ?? tokenOrganizationId
+              const resolvedOrganizationId =
+                organizationId ?? tokenOrganizationId
 
               if (!resolvedOrganizationId) {
                 conn.send(
@@ -202,42 +224,79 @@ export async function agentWs(app: FastifyInstance) {
                 return
               }
 
-              if (authenticatedOrgId && authenticatedOrgId !== organization.id) {
+              if (
+                authenticatedOrgId &&
+                authenticatedOrgId !== organization.id
+              ) {
                 conn.send(
                   JSON.stringify({
                     type: 'AUTH_ERROR',
-                    message: 'Agent already authenticated for another organization.',
+                    message:
+                      'Agent already authenticated for another organization.',
                   }),
                 )
                 conn.close()
                 return
               }
 
-              const existingConnection = agentConnectionByOrg.get(organization.id)
+              const resolved = await resolveAgentDeviceToken({
+                decoded,
+                presentedToken: token,
+                deviceId: collectorDevice.id,
+                organizationId: organization.id,
+                signDeviceToken: async (claims) =>
+                  app.jwt.sign(
+                    {
+                      ...claims,
+                      scope: 'collector_device',
+                      jti: randomUUID(),
+                    },
+                    { expiresIn: '30d' },
+                  ),
+              })
+              if (conn.readyState !== conn.OPEN) return
+              deviceToken = resolved.token
+              deviceUserId = userId
+              expiresAt =
+                app.jwt.verify<{ exp: number }>(deviceToken).exp * 1000
+              const existingConnection = agentConnectionByOrg.get(
+                organization.id,
+              )
 
               if (
                 existingConnection &&
                 existingConnection !== (conn as unknown as WebSocket)
               ) {
                 if (existingConnection.readyState === existingConnection.OPEN) {
-                  existingConnection.close(1000, 'Replaced by a new agent connection')
+                  existingConnection.close(
+                    1000,
+                    'Replaced by a new agent connection',
+                  )
                 }
                 agentConnectionByOrg.delete(organization.id)
               }
 
               authenticatedOrgId = organization.id
-              agentConnectionByOrg.set(organization.id, conn as unknown as WebSocket)
-              conn.send(JSON.stringify({
-                type: 'AUTH_OK',
-                payload: {
-                  token,
-                  organizationId: organization.id,
-                  stopPassword: collectorDevice.stopPassword,
-                },
-              }))
+              agentConnectionByOrg.set(
+                organization.id,
+                conn as unknown as WebSocket,
+              )
+              conn.send(
+                JSON.stringify({
+                  type: 'AUTH_OK',
+                  payload: {
+                    token: deviceToken,
+                    organizationId: organization.id,
+                    stopPassword: collectorDevice.stopPassword,
+                  },
+                }),
+              )
               return
             } catch (error) {
-              console.error('Agent authentication failed after token verification', error)
+              console.error(
+                'Agent authentication failed after token verification',
+                error,
+              )
               conn.send(
                 JSON.stringify({
                   type: 'AUTH_ERROR',
@@ -269,26 +328,53 @@ export async function agentWs(app: FastifyInstance) {
 
           const { type, payload } = parsed.data
 
+          if (type === 'AUTH') return
+          if (
+            payload.some(
+              (item) => item.organizationId !== authenticatedOrgId,
+            ) ||
+            agentConnectionByOrg.get(authenticatedOrgId) !== conn ||
+            Date.now() >= expiresAt ||
+            !(await prisma.collectorDevice.findFirst({
+              where: {
+                token: deviceToken,
+                organizationId: authenticatedOrgId,
+                isActive: true,
+                userId: deviceUserId,
+                organization: {
+                  members: { some: { userId: deviceUserId, isActive: true } },
+                },
+              },
+              select: { id: true },
+            }))
+          ) {
+            conn.close(1008, 'Invalid device session')
+            return
+          }
+
           switch (type) {
-            case 'AUTH': {
+            case 'INSTRUMENT_FAILURES': {
+              const instruments = await handleCreateInstruments(payload)
+              const bySlug = new Map(
+                instruments.map((item) => [item.slug, item]),
+              )
+              const failures = payload.flatMap((failure) => {
+                const instrument = bySlug.get(failure.slug)
+                if (!instrument || instrument.idSitrad !== failure.idSitrad)
+                  return []
+                return [
+                  {
+                    ...failure,
+                    instrumentId: instrument.id,
+                    minValue: instrument.minValue,
+                    maxValue: instrument.maxValue,
+                  },
+                ]
+              })
+              broadcastToOrg(authenticatedOrgId, { type, payload: failures })
               break
             }
-
             case 'INSTRUMENT_CREATE': {
-              const instrumentsWithoutOrg = payload.filter(
-                (inst) => inst.organizationId !== authenticatedOrgId,
-              )
-              if (instrumentsWithoutOrg.length > 0) {
-                conn.send(
-                  JSON.stringify({
-                    type: 'AUTH_ERROR',
-                    message: 'This instrument cannot access this organization',
-                  }),
-                )
-                conn.close()
-                return
-              }
-
               const instruments = await handleCreateInstruments(payload)
 
               const insturmentsMapping = instruments.map((instrument) => {
@@ -308,7 +394,35 @@ export async function agentWs(app: FastifyInstance) {
             }
 
             case 'INSTRUMENT_READING': {
-              const reading = await handleValuesInstruments(payload)
+              const { batchId, capturedAt } = parsed.data
+              if (
+                Boolean(batchId) !== Boolean(capturedAt) ||
+                new Set(payload.map((item) => item.slug)).size !==
+                  payload.length
+              ) {
+                conn.close(1008, 'Invalid reading batch')
+                return
+              }
+              const batch =
+                batchId && capturedAt
+                  ? { batchId, capturedAt: new Date(capturedAt) }
+                  : undefined
+              if (batch) {
+                await handleCreateInstruments(
+                  payload.filter((r) => !r.error && !r.isSensorError),
+                )
+              }
+              const reading = await handleValuesInstruments(
+                payload,
+                authenticatedOrgId,
+                batch,
+              )
+              if (batch) {
+                conn.send(JSON.stringify({ type: 'READING_ACK', batchId }))
+                // Replays restore history without presenting stale measurements as live.
+                if (Date.now() - batch.capturedAt.getTime() > 30000) return
+              }
+              if (!reading.length) return
 
               broadcastToOrg(authenticatedOrgId, {
                 type: 'INSTRUMENT_VALUES',
@@ -400,7 +514,8 @@ export async function agentWs(app: FastifyInstance) {
                 const canNotifyWarning =
                   alertLevel === 'warning' && (settings?.warningAlerts ?? true)
                 const canNotifyCritical =
-                  alertLevel === 'critical' && (settings?.criticalAlerts ?? true)
+                  alertLevel === 'critical' &&
+                  (settings?.criticalAlerts ?? true)
 
                 if (!canNotifyWarning && !canNotifyCritical) {
                   // Severity disabled: record the level but not a dispatch
@@ -417,7 +532,8 @@ export async function agentWs(app: FastifyInstance) {
                   lastDispatchedAt: now,
                 })
 
-                const alertType = alertLevel === 'critical' ? 'critical' : 'warning'
+                const alertType =
+                  alertLevel === 'critical' ? 'critical' : 'warning'
                 const nearestLimit = getNearestLimit({
                   value: r.value,
                   minValue: r.minValue,
@@ -489,7 +605,8 @@ Verifique o sistema imediatamente.`
       conn.on('close', () => {
         if (
           authenticatedOrgId &&
-          agentConnectionByOrg.get(authenticatedOrgId) === (conn as unknown as WebSocket)
+          agentConnectionByOrg.get(authenticatedOrgId) ===
+            (conn as unknown as WebSocket)
         ) {
           agentConnectionByOrg.delete(authenticatedOrgId)
         }

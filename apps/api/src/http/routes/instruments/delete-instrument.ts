@@ -39,8 +39,10 @@ export async function deleteInstrument(app: FastifyInstance) {
 
         const instrument = await prisma.instrument.findUnique({
           where: {
-            slug: instrumentSlug,
-            organizationId: organization.id,
+            organizationId_slug: {
+              organizationId: organization.id,
+              slug: instrumentSlug,
+            },
           },
         })
 
@@ -49,7 +51,11 @@ export async function deleteInstrument(app: FastifyInstance) {
         }
 
         const { cannot } = getUserPermissions(userId, membership.role)
-        const authInstrument = instrumentSchema.parse(instrument)
+        const authInstrument = instrumentSchema.parse({
+          __typename: 'Instrument',
+          id: instrument.id,
+          organization_id: organization.id,
+        })
 
         if (cannot('delete', authInstrument)) {
           throw new UnauthorizedError(
@@ -59,7 +65,10 @@ export async function deleteInstrument(app: FastifyInstance) {
 
         await prisma.instrument.delete({
           where: {
-            slug: instrumentSlug,
+            organizationId_slug: {
+              organizationId: organization.id,
+              slug: instrumentSlug,
+            },
           },
         })
 

@@ -43,21 +43,38 @@ export async function updateInstrument(app: FastifyInstance) {
       async (request, reply) => {
         const { slug } = request.params
         const userId = await request.getCurrentUserId()
-        const { membership } = await request.getUserMembership(slug)
+        const { membership, organization } =
+          await request.getUserMembership(slug)
         const { cannot } = getUserPermissions(userId, membership.role)
 
         const { joinInstruments } = request.body
 
         await prisma.$transaction(async (tx) => {
+          if (cannot('update', 'Instrument'))
+            throw new UnauthorizedError(
+              'Sem permissão para alterar instrumentos.',
+            )
+          const ids = [
+            ...new Set(
+              joinInstruments.flatMap((pair) => [
+                pair.firstInstrumentId,
+                pair.secondInstrumentId,
+              ]),
+            ),
+          ]
+          const count = await tx.instrument.count({
+            where: { id: { in: ids }, organizationId: organization.id },
+          })
+          if (count !== ids.length)
+            throw new NotFoundError('Instrumento não encontrado.')
           await Promise.all(
             joinInstruments.map(async (joinInstrument) => {
-              if (cannot('update', 'Instrument')) {
-                throw new UnauthorizedError(
-                  `You're not allowed to update this join instrument.`,
-                )
-              }
               const result = await tx.joinInstrument.updateMany({
-                where: { id: joinInstrument.id },
+                where: {
+                  id: joinInstrument.id,
+                  firstInstrument: { organizationId: organization.id },
+                  secondInstrument: { organizationId: organization.id },
+                },
                 data: joinInstrument,
               })
 

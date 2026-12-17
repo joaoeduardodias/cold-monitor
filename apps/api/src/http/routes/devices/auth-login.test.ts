@@ -50,9 +50,27 @@ describe('POST /devices/auth/bootstrap', () => {
     expect(response.statusCode).toBe(401)
   })
 
+  it('returns 401 for a member without organization permission', async () => {
+    prismaMock.organization.findUnique.mockResolvedValue({ id: uuid('org') })
+    prismaMock.member.findFirst.mockResolvedValue({
+      id: uuid('memb'),
+      role: 'VIEWER',
+    })
+    const app = await buildTestApp(devicesAuthLoginRoute)
+    const token = await signToken(app, { sub: uuid('user') })
+    const response = await app.inject({
+      method: 'POST',
+      url: '/devices/auth/bootstrap',
+      headers: authHeaders(token),
+      payload: { organizationId: uuid('org') },
+    })
+    expect(response.statusCode).toBe(401)
+    expect(prismaMock.collectorDevice.create).not.toHaveBeenCalled()
+  })
+
   it('issues a setup token and stop password', async () => {
     prismaMock.organization.findUnique.mockResolvedValue({ id: uuid('org') })
-    prismaMock.member.findFirst.mockResolvedValue({ id: uuid('memb') })
+    prismaMock.member.findFirst.mockResolvedValue({ id: uuid('memb'), role: 'ADMIN' })
     prismaMock.collectorDevice.updateMany.mockResolvedValue({ count: 0 })
     prismaMock.collectorDevice.create.mockResolvedValue({ id: uuid('dev') })
     const app = await buildTestApp(devicesAuthLoginRoute)
@@ -84,7 +102,7 @@ describe('GET /devices/auth/latest', () => {
   })
 
   it('returns null when nothing stored', async () => {
-    prismaMock.member.findFirst.mockResolvedValue({ id: uuid('memb') })
+    prismaMock.member.findFirst.mockResolvedValue({ id: uuid('memb'), role: 'ADMIN' })
     prismaMock.collectorDevice.findFirst.mockResolvedValue(null)
     const app = await buildTestApp(devicesAuthLoginRoute)
     const token = await signToken(app, { sub: uuid('user') })
@@ -97,8 +115,24 @@ describe('GET /devices/auth/latest', () => {
     expect(response.json().latest).toBeNull()
   })
 
+  it('does not expose collector credentials to a viewer', async () => {
+    prismaMock.member.findFirst.mockResolvedValue({
+      id: uuid('memb'),
+      role: 'VIEWER',
+    })
+    const app = await buildTestApp(devicesAuthLoginRoute)
+    const token = await signToken(app, { sub: uuid('user') })
+    const response = await app.inject({
+      method: 'GET',
+      url: `/devices/auth/latest?organizationId=${uuid('org')}`,
+      headers: authHeaders(token),
+    })
+    expect(response.statusCode).toBe(401)
+    expect(prismaMock.collectorDevice.findFirst).not.toHaveBeenCalled()
+  })
+
   it('returns latest device token info', async () => {
-    prismaMock.member.findFirst.mockResolvedValue({ id: uuid('memb') })
+    prismaMock.member.findFirst.mockResolvedValue({ id: uuid('memb'), role: 'ADMIN' })
     prismaMock.collectorDevice.findFirst.mockResolvedValue({
       token: 'token-1',
       setupToken: 'setup-1',
@@ -141,7 +175,7 @@ describe('POST /devices/auth/login', () => {
     })
 
     prismaMock.organization.findUnique.mockResolvedValue({ id: uuid('org') })
-    prismaMock.member.findFirst.mockResolvedValue({ id: uuid('memb') })
+    prismaMock.member.findFirst.mockResolvedValue({ id: uuid('memb'), role: 'ADMIN' })
     prismaMock.collectorDevice.findFirst.mockResolvedValue({
       id: uuid('dev'),
       setupToken,
@@ -168,7 +202,7 @@ describe('POST /devices/auth/login', () => {
     })
 
     prismaMock.organization.findUnique.mockResolvedValue({ id: uuid('org') })
-    prismaMock.member.findFirst.mockResolvedValue({ id: uuid('memb') })
+    prismaMock.member.findFirst.mockResolvedValue({ id: uuid('memb'), role: 'ADMIN' })
     prismaMock.collectorDevice.findFirst.mockResolvedValue(null)
 
     const response = await app.inject({

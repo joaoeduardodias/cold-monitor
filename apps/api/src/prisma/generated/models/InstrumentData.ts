@@ -47,6 +47,7 @@ export type InstrumentDataMinAggregateOutputType = {
   updatedAt: Date | null
   userEditData: string | null
   instrumentId: string | null
+  batchId: string | null
 }
 
 export type InstrumentDataMaxAggregateOutputType = {
@@ -58,6 +59,7 @@ export type InstrumentDataMaxAggregateOutputType = {
   updatedAt: Date | null
   userEditData: string | null
   instrumentId: string | null
+  batchId: string | null
 }
 
 export type InstrumentDataCountAggregateOutputType = {
@@ -69,6 +71,7 @@ export type InstrumentDataCountAggregateOutputType = {
   updatedAt: number
   userEditData: number
   instrumentId: number
+  batchId: number
   _all: number
 }
 
@@ -94,6 +97,7 @@ export type InstrumentDataMinAggregateInputType = {
   updatedAt?: true
   userEditData?: true
   instrumentId?: true
+  batchId?: true
 }
 
 export type InstrumentDataMaxAggregateInputType = {
@@ -105,6 +109,7 @@ export type InstrumentDataMaxAggregateInputType = {
   updatedAt?: true
   userEditData?: true
   instrumentId?: true
+  batchId?: true
 }
 
 export type InstrumentDataCountAggregateInputType = {
@@ -116,6 +121,7 @@ export type InstrumentDataCountAggregateInputType = {
   updatedAt?: true
   userEditData?: true
   instrumentId?: true
+  batchId?: true
   _all?: true
 }
 
@@ -214,6 +220,7 @@ export type InstrumentDataGroupByOutputType = {
   updatedAt: Date
   userEditData: string | null
   instrumentId: string
+  batchId: string | null
   _count: InstrumentDataCountAggregateOutputType | null
   _avg: InstrumentDataAvgAggregateOutputType | null
   _sum: InstrumentDataSumAggregateOutputType | null
@@ -248,6 +255,7 @@ export type InstrumentDataWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"InstrumentData"> | Date | string
   userEditData?: Prisma.StringNullableFilter<"InstrumentData"> | string | null
   instrumentId?: Prisma.StringFilter<"InstrumentData"> | string
+  batchId?: Prisma.UuidNullableFilter<"InstrumentData"> | string | null
   instrument?: Prisma.XOR<Prisma.InstrumentScalarRelationFilter, Prisma.InstrumentWhereInput>
 }
 
@@ -260,11 +268,13 @@ export type InstrumentDataOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   userEditData?: Prisma.SortOrderInput | Prisma.SortOrder
   instrumentId?: Prisma.SortOrder
+  batchId?: Prisma.SortOrderInput | Prisma.SortOrder
   instrument?: Prisma.InstrumentOrderByWithRelationInput
 }
 
 export type InstrumentDataWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  instrumentId_batchId?: Prisma.InstrumentDataInstrumentIdBatchIdCompoundUniqueInput
   AND?: Prisma.InstrumentDataWhereInput | Prisma.InstrumentDataWhereInput[]
   OR?: Prisma.InstrumentDataWhereInput[]
   NOT?: Prisma.InstrumentDataWhereInput | Prisma.InstrumentDataWhereInput[]
@@ -275,8 +285,9 @@ export type InstrumentDataWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"InstrumentData"> | Date | string
   userEditData?: Prisma.StringNullableFilter<"InstrumentData"> | string | null
   instrumentId?: Prisma.StringFilter<"InstrumentData"> | string
+  batchId?: Prisma.UuidNullableFilter<"InstrumentData"> | string | null
   instrument?: Prisma.XOR<Prisma.InstrumentScalarRelationFilter, Prisma.InstrumentWhereInput>
-}, "id">
+}, "id" | "instrumentId_batchId">
 
 export type InstrumentDataOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -287,6 +298,7 @@ export type InstrumentDataOrderByWithAggregationInput = {
   updatedAt?: Prisma.SortOrder
   userEditData?: Prisma.SortOrderInput | Prisma.SortOrder
   instrumentId?: Prisma.SortOrder
+  batchId?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.InstrumentDataCountOrderByAggregateInput
   _avg?: Prisma.InstrumentDataAvgOrderByAggregateInput
   _max?: Prisma.InstrumentDataMaxOrderByAggregateInput
@@ -306,6 +318,7 @@ export type InstrumentDataScalarWhereWithAggregatesInput = {
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"InstrumentData"> | Date | string
   userEditData?: Prisma.StringNullableWithAggregatesFilter<"InstrumentData"> | string | null
   instrumentId?: Prisma.StringWithAggregatesFilter<"InstrumentData"> | string
+  batchId?: Prisma.UuidNullableWithAggregatesFilter<"InstrumentData"> | string | null
 }
 
 export type InstrumentDataCreateInput = {
@@ -316,6 +329,7 @@ export type InstrumentDataCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   userEditData?: string | null
+  batchId?: string | null
   instrument: Prisma.InstrumentCreateNestedOneWithoutDataInput
 }
 
@@ -328,6 +342,7 @@ export type InstrumentDataUncheckedCreateInput = {
   updatedAt?: Date | string
   userEditData?: string | null
   instrumentId: string
+  batchId?: string | null
 }
 
 export type InstrumentDataUpdateInput = {
@@ -338,6 +353,7 @@ export type InstrumentDataUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userEditData?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   instrument?: Prisma.InstrumentUpdateOneRequiredWithoutDataNestedInput
 }
 
@@ -350,6 +366,7 @@ export type InstrumentDataUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userEditData?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   instrumentId?: Prisma.StringFieldUpdateOperationsInput | string
+  batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type InstrumentDataCreateManyInput = {
@@ -361,6 +378,7 @@ export type InstrumentDataCreateManyInput = {
   updatedAt?: Date | string
   userEditData?: string | null
   instrumentId: string
+  batchId?: string | null
 }
 
 export type InstrumentDataUpdateManyMutationInput = {
@@ -371,6 +389,7 @@ export type InstrumentDataUpdateManyMutationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userEditData?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type InstrumentDataUncheckedUpdateManyInput = {
@@ -382,6 +401,7 @@ export type InstrumentDataUncheckedUpdateManyInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userEditData?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   instrumentId?: Prisma.StringFieldUpdateOperationsInput | string
+  batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type InstrumentDataListRelationFilter = {
@@ -394,6 +414,11 @@ export type InstrumentDataOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type InstrumentDataInstrumentIdBatchIdCompoundUniqueInput = {
+  instrumentId: string
+  batchId: string
+}
+
 export type InstrumentDataCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   data?: Prisma.SortOrder
@@ -403,6 +428,7 @@ export type InstrumentDataCountOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   userEditData?: Prisma.SortOrder
   instrumentId?: Prisma.SortOrder
+  batchId?: Prisma.SortOrder
 }
 
 export type InstrumentDataAvgOrderByAggregateInput = {
@@ -420,6 +446,7 @@ export type InstrumentDataMaxOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   userEditData?: Prisma.SortOrder
   instrumentId?: Prisma.SortOrder
+  batchId?: Prisma.SortOrder
 }
 
 export type InstrumentDataMinOrderByAggregateInput = {
@@ -431,6 +458,7 @@ export type InstrumentDataMinOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   userEditData?: Prisma.SortOrder
   instrumentId?: Prisma.SortOrder
+  batchId?: Prisma.SortOrder
 }
 
 export type InstrumentDataSumOrderByAggregateInput = {
@@ -497,6 +525,7 @@ export type InstrumentDataCreateWithoutInstrumentInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   userEditData?: string | null
+  batchId?: string | null
 }
 
 export type InstrumentDataUncheckedCreateWithoutInstrumentInput = {
@@ -507,6 +536,7 @@ export type InstrumentDataUncheckedCreateWithoutInstrumentInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   userEditData?: string | null
+  batchId?: string | null
 }
 
 export type InstrumentDataCreateOrConnectWithoutInstrumentInput = {
@@ -547,6 +577,7 @@ export type InstrumentDataScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"InstrumentData"> | Date | string
   userEditData?: Prisma.StringNullableFilter<"InstrumentData"> | string | null
   instrumentId?: Prisma.StringFilter<"InstrumentData"> | string
+  batchId?: Prisma.UuidNullableFilter<"InstrumentData"> | string | null
 }
 
 export type InstrumentDataCreateManyInstrumentInput = {
@@ -557,6 +588,7 @@ export type InstrumentDataCreateManyInstrumentInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   userEditData?: string | null
+  batchId?: string | null
 }
 
 export type InstrumentDataUpdateWithoutInstrumentInput = {
@@ -567,6 +599,7 @@ export type InstrumentDataUpdateWithoutInstrumentInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userEditData?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type InstrumentDataUncheckedUpdateWithoutInstrumentInput = {
@@ -577,6 +610,7 @@ export type InstrumentDataUncheckedUpdateWithoutInstrumentInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userEditData?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type InstrumentDataUncheckedUpdateManyWithoutInstrumentInput = {
@@ -587,6 +621,7 @@ export type InstrumentDataUncheckedUpdateManyWithoutInstrumentInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userEditData?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -600,6 +635,7 @@ export type InstrumentDataSelect<ExtArgs extends runtime.Types.Extensions.Intern
   updatedAt?: boolean
   userEditData?: boolean
   instrumentId?: boolean
+  batchId?: boolean
   instrument?: boolean | Prisma.InstrumentDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["instrumentData"]>
 
@@ -612,6 +648,7 @@ export type InstrumentDataSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   updatedAt?: boolean
   userEditData?: boolean
   instrumentId?: boolean
+  batchId?: boolean
   instrument?: boolean | Prisma.InstrumentDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["instrumentData"]>
 
@@ -624,6 +661,7 @@ export type InstrumentDataSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   updatedAt?: boolean
   userEditData?: boolean
   instrumentId?: boolean
+  batchId?: boolean
   instrument?: boolean | Prisma.InstrumentDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["instrumentData"]>
 
@@ -636,9 +674,10 @@ export type InstrumentDataSelectScalar = {
   updatedAt?: boolean
   userEditData?: boolean
   instrumentId?: boolean
+  batchId?: boolean
 }
 
-export type InstrumentDataOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "data" | "editData" | "generateData" | "createdAt" | "updatedAt" | "userEditData" | "instrumentId", ExtArgs["result"]["instrumentData"]>
+export type InstrumentDataOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "data" | "editData" | "generateData" | "createdAt" | "updatedAt" | "userEditData" | "instrumentId" | "batchId", ExtArgs["result"]["instrumentData"]>
 export type InstrumentDataInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   instrument?: boolean | Prisma.InstrumentDefaultArgs<ExtArgs>
 }
@@ -663,6 +702,7 @@ export type $InstrumentDataPayload<ExtArgs extends runtime.Types.Extensions.Inte
     updatedAt: Date
     userEditData: string | null
     instrumentId: string
+    batchId: string | null
   }, ExtArgs["result"]["instrumentData"]>
   composites: {}
 }
@@ -1095,6 +1135,7 @@ export interface InstrumentDataFieldRefs {
   readonly updatedAt: Prisma.FieldRef<"InstrumentData", 'DateTime'>
   readonly userEditData: Prisma.FieldRef<"InstrumentData", 'String'>
   readonly instrumentId: Prisma.FieldRef<"InstrumentData", 'String'>
+  readonly batchId: Prisma.FieldRef<"InstrumentData", 'String'>
 }
     
 

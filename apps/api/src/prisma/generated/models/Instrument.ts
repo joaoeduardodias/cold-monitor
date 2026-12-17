@@ -326,12 +326,12 @@ export type InstrumentOrderByWithRelationInput = {
 
 export type InstrumentWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  slug?: string
   organizationId_slug?: Prisma.InstrumentOrganizationIdSlugCompoundUniqueInput
   AND?: Prisma.InstrumentWhereInput | Prisma.InstrumentWhereInput[]
   OR?: Prisma.InstrumentWhereInput[]
   NOT?: Prisma.InstrumentWhereInput | Prisma.InstrumentWhereInput[]
   name?: Prisma.StringFilter<"Instrument"> | string
+  slug?: Prisma.StringFilter<"Instrument"> | string
   type?: Prisma.EnumInstrumentTypeFilter<"Instrument"> | $Enums.InstrumentType
   model?: Prisma.IntFilter<"Instrument"> | number
   orderDisplay?: Prisma.IntFilter<"Instrument"> | number
@@ -347,7 +347,7 @@ export type InstrumentWhereUniqueInput = Prisma.AtLeast<{
   alertReadLogs?: Prisma.AlertReadLogListRelationFilter
   joinAsFirstInstrument?: Prisma.JoinInstrumentListRelationFilter
   joinAsSecondInstrument?: Prisma.JoinInstrumentListRelationFilter
-}, "id" | "slug" | "organizationId_slug">
+}, "id" | "organizationId_slug">
 
 export type InstrumentOrderByWithAggregationInput = {
   id?: Prisma.SortOrder

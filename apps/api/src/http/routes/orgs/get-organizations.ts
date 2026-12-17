@@ -49,6 +49,7 @@ export async function getOrganizations(app: FastifyInstance) {
               },
               where: {
                 userId,
+                isActive: true,
               },
             },
           },
@@ -56,6 +57,7 @@ export async function getOrganizations(app: FastifyInstance) {
             members: {
               some: {
                 userId,
+                isActive: true,
               },
             },
           },

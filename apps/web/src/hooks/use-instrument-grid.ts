@@ -155,11 +155,26 @@ export function useInstrumentGrid({
         if (!isMounted) return
 
         hasShownLoadErrorRef.current = false
-        setInstruments(
-          responseInstruments.map((instrument) =>
-            createInitialInstrument(organizationId, instrument),
-          ),
-        )
+        setWsConnectedAt((current) => current ?? Date.now())
+        // The live stream can discover a new instrument before the HTTP list resolves.
+        setInstruments((current) => {
+          const byId = new Map(
+            responseInstruments.map((item) => [
+              item.id,
+              createInitialInstrument(organizationId, item),
+            ]),
+          )
+          for (const live of current) {
+            if (live.organizationId !== organizationId || !live.lastUpdated)
+              continue
+            const initial = byId.get(live.id)
+            byId.set(
+              live.id,
+              initial ? { ...live, min: initial.min, max: initial.max } : live,
+            )
+          }
+          return [...byId.values()]
+        })
       } catch {
         if (!hasShownLoadErrorRef.current) {
           toast.error('Não foi possível carregar os instrumentos.')
@@ -239,30 +254,46 @@ export function useInstrumentGrid({
   }, [organizationSlug])
 
   const handleDashboardMessage = useCallback((message: DashboardWsMessage) => {
-    if (message.type === 'INSTRUMENT_VALUES') {
-      if (!wsHasDataRef.current) {
-        wsHasDataRef.current = true
-        setWsHasData(true)
-      }
-      setWsConnectedAt(Date.now())
-      setInstruments((prev) => {
-        const prevById = new Map(
-          prev.map((instrument) => [instrument.id, instrument]),
-        )
-        const nextById = new Map(prevById)
-        const updatedAt = new Date().toISOString()
+    if (
+      message.type !== 'INSTRUMENT_FAILURES' &&
+      message.type !== 'INSTRUMENT_VALUES' &&
+      message.type !== 'INSTRUMENT_UPDATE'
+    )
+      return
+    if (!wsHasDataRef.current) {
+      wsHasDataRef.current = true
+      setWsHasData(true)
+    }
+    if (message.type === 'INSTRUMENT_FAILURES') {
+      setInstruments((previous) => {
+        const byId = new Map(previous.map((item) => [item.id, item]))
+        const lastUpdated = new Date().toISOString()
+        for (const failure of message.payload) {
+          byId.set(failure.instrumentId, {
+            ...createInitialInstrument(failure.organizationId, {
+              ...failure,
+              id: failure.instrumentId,
+            }),
+            error: !failure.isSensorError,
+            isSensorError: failure.isSensorError,
+            lastUpdated,
+          })
+        }
+        return [...byId.values()]
+      })
+      return
+    }
 
+    if (message.type === 'INSTRUMENT_VALUES') {
+      setInstruments((previous) => {
+        const byId = new Map(previous.map((item) => [item.id, item]))
+        const updatedAt = new Date().toISOString()
         for (const reading of message.payload) {
-          const previous = prevById.get(reading.instrumentId)
+          const previous = byId.get(reading.instrumentId)
           const nextValue = toNumberOrNull(reading.value)
           const min = previous?.min ?? 0
           const max = previous?.max ?? 0
-          const status =
-            nextValue !== null
-              ? getStatusByValue(nextValue, min, max)
-              : (previous?.status ?? 'normal')
-
-          nextById.set(reading.instrumentId, {
+          byId.set(reading.instrumentId, {
             id: reading.instrumentId,
             idSitrad: reading.idSitrad,
             name: reading.name,
@@ -273,43 +304,29 @@ export function useInstrumentGrid({
             min,
             max,
             value: nextValue,
-            status,
+            status:
+              nextValue === null
+                ? 'normal'
+                : getStatusByValue(nextValue, min, max),
             operationalStatus: mapOperationalStatus(reading.status),
             error: reading.error,
             isSensorError: reading.isSensorError,
             isFan: reading.isFan,
             setpoint:
-              toNumberOrNull(reading.setPoint) ?? previous?.setpoint ?? 0,
+              toNumberOrNull(reading.setPoint) ?? previous?.setpoint ?? null,
             differential:
               toNumberOrNull(reading.differential) ??
               previous?.differential ??
-              0,
+              null,
             lastUpdated: updatedAt,
           })
         }
-
-        const ordered = prev.map(
-          (instrument) => nextById.get(instrument.id) ?? instrument,
-        )
-        const existingIds = new Set(prev.map((instrument) => instrument.id))
-        const appended = message.payload
-          .map((reading) => nextById.get(reading.instrumentId))
-          .filter(
-            (instrument): instrument is Instrument =>
-              instrument !== undefined && !existingIds.has(instrument.id),
-          )
-
-        return [...ordered, ...appended]
+        return [...byId.values()]
       })
       return
     }
 
     if (message.type === 'INSTRUMENT_UPDATE') {
-      if (!wsHasDataRef.current) {
-        wsHasDataRef.current = true
-        setWsHasData(true)
-      }
-      setWsConnectedAt(Date.now())
       setInstruments((prev) =>
         prev.map((instrument) => {
           if (instrument.id !== message.payload.instrumentId) {
@@ -336,6 +353,7 @@ export function useInstrumentGrid({
               nextValue !== null
                 ? getStatusByValue(nextValue, nextMin, nextMax)
                 : instrument.status,
+            error: false,
             isSensorError: message.payload.isSensorError,
             isFan: message.payload.isFan,
             lastUpdated: message.payload.updatedAt,
@@ -381,7 +399,7 @@ export function useInstrumentGrid({
   )
 
   const hasCommunicationFailures = useMemo(
-    () => instruments.some((instrument) => isCommunicationFailure(instrument)),
+    () => instruments.length > 0 && instruments.every(isCommunicationFailure),
     [instruments, isCommunicationFailure],
   )
 

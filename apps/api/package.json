@@ -7,6 +7,7 @@
     "dev": "pnpm env:load tsx watch src/http/server.ts",
     "build": "tsup",
     "test": "pnpm env:load vitest run",
+    "test:integration": "pnpm env:load vitest run --config vitest.integration.config.ts",
     "test:watch": "pnpm env:load vitest",
     "start": "pnpm env:load node dist/http/server.js",
     "db:migrate": "pnpm env:load prisma migrate dev",

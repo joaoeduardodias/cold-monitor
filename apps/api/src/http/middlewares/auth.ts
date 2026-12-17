@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify'
+import { userSession } from '@/utils/user-session'
 import fastifyPlugin from 'fastify-plugin'
 
 import { prisma } from '@/lib/prisma'
@@ -9,7 +10,7 @@ export const auth = fastifyPlugin(async (app: FastifyInstance) => {
   app.addHook('preHandler', async (request) => {
     request.getCurrentUserId = async () => {
       try {
-        const { sub } = await request.jwtVerify<{ sub: string }>()
+        const { sub } = userSession.parse(await request.jwtVerify())
         return sub
       } catch (err) {
         throw new UnauthorizedError('Invalid auth token.')
@@ -20,6 +21,7 @@ export const auth = fastifyPlugin(async (app: FastifyInstance) => {
       const member = await prisma.member.findFirst({
         where: {
           userId,
+          isActive: true,
           organization: {
             slug,
           },

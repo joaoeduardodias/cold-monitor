@@ -52,7 +52,7 @@ describe('resolveAgentDeviceToken', () => {
       organizationId: 'org-1',
     })
     expect(prismaMock.collectorDevice.update).toHaveBeenCalledWith({
-      where: { id: 'dev-1' },
+      where: { id: 'dev-1', token: 'setup-token', isActive: true },
       data: { token: 'new-device-token', setupToken: null },
     })
   })
@@ -71,7 +71,7 @@ describe('resolveAgentDeviceToken', () => {
 
     expect(result).toEqual({ token: 'rotated-token', issued: true })
     expect(prismaMock.collectorDevice.update).toHaveBeenCalledWith({
-      where: { id: 'dev-1' },
+      where: { id: 'dev-1', token: 'old-device-token', isActive: true },
       data: { token: 'rotated-token', setupToken: null },
     })
   })

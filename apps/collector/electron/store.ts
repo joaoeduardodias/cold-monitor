@@ -13,6 +13,7 @@ export type CollectorConfig = {
 
 type AppStoreSchema = {
   config?: CollectorConfig
+  provisioningKey?: string
   isRunning: boolean
 }
 

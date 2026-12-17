@@ -2,7 +2,6 @@ import { prisma } from '@/lib/prisma'
 import pLimit from 'p-limit'
 
 import type { InstrumentType } from '@/prisma/generated/enums'
-import { createSlug } from '../create-slug'
 import type { CreateInstrumentType } from './schemas/agent'
 
 const limit = pLimit(10)
@@ -42,7 +41,7 @@ export async function handleCreateInstruments(
   const results = []
 
   for (const [organizationId, orgInstruments] of byOrg.entries()) {
-    const slugs = orgInstruments.map((i) => createSlug(i.name))
+    const slugs = orgInstruments.map((i) => i.slug)
 
     const existing = await prisma.instrument.findMany({
       where: {
@@ -101,7 +100,7 @@ export async function handleCreateInstruments(
         toUpdate.map((u) =>
           limit(() =>
             prisma.instrument.update({
-              where: { id: u.id },
+              where: { id: u.id, organizationId },
               data: u.data,
             }),
           ),

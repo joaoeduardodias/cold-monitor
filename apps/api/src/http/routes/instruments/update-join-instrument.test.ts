@@ -62,6 +62,7 @@ describe('PUT /organizations/:slug/joinInstrument', () => {
   })
 
   it('updates join instruments for admin', async () => {
+    prismaMock.instrument.count.mockResolvedValue(2)
     prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
     prismaMock.$transaction.mockImplementation(async (cb: (tx: typeof prismaMock) => Promise<unknown>) => {
       const tx = {

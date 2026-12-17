@@ -49,8 +49,7 @@ describe('GET /organizations/:orgSlug/instruments/:instrumentSlug/data', () => {
   it('returns 404 when instrument and join instrument not found', async () => {
     prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
     prismaMock.instrument.findFirst.mockResolvedValue(null)
-    prismaMock.instrument.findUnique.mockResolvedValue(null)
-    prismaMock.joinInstrument.findUnique.mockResolvedValue(null)
+    prismaMock.joinInstrument.findFirst.mockResolvedValue(null)
     const app = await buildTestApp(getData)
     const token = await signToken(app, { sub: uuid('user') })
     const response = await app.inject({
@@ -59,6 +58,61 @@ describe('GET /organizations/:orgSlug/instruments/:instrumentSlug/data', () => {
       headers: authHeaders(token),
     })
     expect(response.statusCode).toBe(404)
+  })
+
+  it('scopes the instrument id fallback to the caller organization', async () => {
+    prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
+    // Primeira busca por slug falha; a segunda é o fallback por id.
+    prismaMock.instrument.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+    prismaMock.joinInstrument.findFirst.mockResolvedValue(null)
+
+    const app = await buildTestApp(getData)
+    const token = await signToken(app, { sub: uuid('user') })
+    const foreignInstrumentId = uuid('foreign')
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/organizations/acme/instruments/${foreignInstrumentId}/data?${queryString}`,
+      headers: authHeaders(token),
+    })
+
+    expect(response.statusCode).toBe(404)
+    expect(prismaMock.instrument.findFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: {
+          id: foreignInstrumentId,
+          organizationId: uuid('org'),
+        },
+      }),
+    )
+  })
+
+  it('scopes the join instrument fallback to the caller organization', async () => {
+    prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
+    prismaMock.instrument.findFirst.mockResolvedValue(null)
+    prismaMock.joinInstrument.findFirst.mockResolvedValue(null)
+
+    const app = await buildTestApp(getData)
+    const token = await signToken(app, { sub: uuid('user') })
+    const foreignJoinId = uuid('foreignjoin')
+
+    await app.inject({
+      method: 'GET',
+      url: `/organizations/acme/instruments/${foreignJoinId}/data?${queryString}`,
+      headers: authHeaders(token),
+    })
+
+    expect(prismaMock.joinInstrument.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: foreignJoinId,
+          firstInstrument: { organizationId: uuid('org') },
+          secondInstrument: { organizationId: uuid('org') },
+        },
+      }),
+    )
   })
 
   it('returns data for a temperature instrument', async () => {

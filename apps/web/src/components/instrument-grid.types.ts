@@ -68,7 +68,20 @@ type InstrumentUpdatePayload = {
   updatedAt: string
 }
 
+type InstrumentFailure = Pick<
+  InstrumentValuesPayload,
+  | 'instrumentId'
+  | 'idSitrad'
+  | 'name'
+  | 'slug'
+  | 'model'
+  | 'type'
+  | 'organizationId'
+  | 'isSensorError'
+> & { minValue: number; maxValue: number }
+
 export type DashboardWsMessage =
+  | { type: 'INSTRUMENT_FAILURES'; payload: InstrumentFailure[] }
   | {
       type: 'INSTRUMENT_VALUES'
       payload: InstrumentValuesPayload[]

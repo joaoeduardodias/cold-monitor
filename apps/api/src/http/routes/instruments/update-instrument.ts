@@ -70,7 +70,7 @@ export async function updateInstrument(app: FastifyInstance) {
                 )
               }
               const result = await tx.instrument.updateMany({
-                where: { id: instrument.id },
+                where: { id: instrument.id, organizationId: organization.id },
                 data: instrument,
               })
 
