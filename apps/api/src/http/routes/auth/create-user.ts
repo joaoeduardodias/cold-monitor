@@ -4,13 +4,18 @@ import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
+import { credentialRateLimit } from '@/http/rate-limit'
 import { prisma } from '@/lib/prisma'
 
 import { BadRequestError } from '../_errors/bad-request-error'
+
+const PASSWORD_HASH_ROUNDS = 10
+
 export async function createUser(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().post(
     '/users',
     {
+      config: credentialRateLimit,
       schema: {
         tags: ['Auth'],
         summary: 'Create user.',
@@ -23,7 +28,7 @@ export async function createUser(app: FastifyInstance) {
             .min(6, 'Password must be at least 6 characters long'),
         }),
         response: {
-          201: z.null()
+          201: z.object({ token: z.string() }),
         },
       },
     },
@@ -46,9 +51,10 @@ export async function createUser(app: FastifyInstance) {
         },
       })
 
-      const passwordHash = await hash(password, 6)
+      const passwordHash = await hash(password, PASSWORD_HASH_ROUNDS)
 
-      await prisma.user.create({
+      const user = await prisma.user.create({
+        select: { id: true },
         data: {
           name,
           email,
@@ -63,7 +69,11 @@ export async function createUser(app: FastifyInstance) {
             : undefined,
         },
       })
-      return reply.status(201).send()
+      const token = await reply.jwtSign(
+        { sub: user.id },
+        { sign: { expiresIn: '7d' } },
+      )
+      return reply.status(201).send({ token })
     },
   )
 }

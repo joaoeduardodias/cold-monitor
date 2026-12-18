@@ -1,3 +1,4 @@
+import { getRounds } from 'bcryptjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { buildTestApp, makePrismaMock } from '@/test/helpers'
@@ -11,6 +12,26 @@ const { createUser } = await import('./create-user')
 describe('POST /users', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('returns a seven-day session for the newly created account', async () => {
+    prismaMock.user.findUnique.mockResolvedValueOnce(null)
+    prismaMock.organization.findUnique.mockResolvedValueOnce(null)
+    prismaMock.user.create.mockResolvedValueOnce({ id: 'new-user' })
+    const app = await buildTestApp(createUser)
+    const response = await app.inject({
+      method: 'POST',
+      url: '/users',
+      payload: { name: 'Test', email: 'new@example.test', password: 'secret123' },
+    })
+    expect(response.statusCode).toBe(201)
+    expect(response.body).toContain('"token"')
+    const claims = app.jwt.verify<{ sub: string; exp: number; iat: number }>(
+      response.json().token,
+    )
+    expect(claims.sub).toBe('new-user')
+    expect(claims.exp - claims.iat).toBe(7 * 86400)
+    expect(getRounds(prismaMock.user.create.mock.calls[0][0].data.passwordHash)).toBe(10)
   })
 
   it('returns 400 when email already exists', async () => {

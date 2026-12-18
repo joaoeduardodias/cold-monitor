@@ -100,8 +100,8 @@ export function OrganizationForm({
               Vincular novos usuários pelo domínio.
             </span>
             <p className="text-muted-foreground text-sm">
-              Novos usuários com esse domínio de e-mail ficarão inativos até
-              que um administrador libere o acesso.
+              Novos usuários com esse domínio de e-mail ficarão inativos até que
+              um administrador libere o acesso.
             </p>
           </label>
         </div>

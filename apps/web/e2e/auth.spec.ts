@@ -36,5 +36,10 @@ test.describe('authentication', () => {
     await page.getByRole('button', { name: 'Entrar', exact: true }).click()
 
     await expect(page).toHaveURL(/\/select-organization/)
+    const cookies = await page.context().cookies()
+    const session = cookies.find((cookie) => cookie.name === 'token')
+    expect(session?.sameSite).toBe('Lax')
+    expect(session?.path).toBe('/')
+    expect(session?.expires).toBeGreaterThan(Date.now() / 1000 + 6 * 86400)
   })
 })

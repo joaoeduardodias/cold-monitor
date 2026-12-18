@@ -1,6 +1,8 @@
 import { env } from '@cold-monitor/env'
 import fastifyCors from '@fastify/cors'
+import fastifyHelmet from '@fastify/helmet'
 import fastifyJwt from '@fastify/jwt'
+import fastifyRateLimit from '@fastify/rate-limit'
 import fastifySwagger from '@fastify/swagger'
 import fastifySwaggerUi from '@fastify/swagger-ui'
 import { fastify } from 'fastify'
@@ -70,6 +72,25 @@ app.register(fastifyCors, {
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Authorization', 'Content-Type'],
 })
+
+const isProduction = process.env.NODE_ENV === 'production'
+
+app.register(fastifyHelmet, {
+  // Swagger UI requires inline scripts only in development.
+  contentSecurityPolicy: isProduction ? true : {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:', 'validator.swagger.io'],
+    },
+  },
+})
+
+app.register(fastifyRateLimit, {
+  global: false,
+})
+
 app.register(websocketPlugin)
 
 app.register(fastifySwagger, {
@@ -93,9 +114,11 @@ app.register(fastifySwagger, {
   transformObject: swaggerTransformObject,
 } as any)
 
-app.register(fastifySwaggerUi, {
-  routePrefix: '/docs',
-})
+if (!isProduction) {
+  app.register(fastifySwaggerUi, {
+    routePrefix: '/docs',
+  })
+}
 app.register(fastifyJwt, {
   secret: env.JWT_SECRET,
 })

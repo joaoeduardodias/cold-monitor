@@ -4,17 +4,22 @@ import { HTTPError } from 'ky'
 import { cookies } from 'next/headers'
 import z from 'zod'
 
+import {
+  SESSION_COOKIE_NAME,
+  sessionCookieOptions,
+} from '@/auth/session-cookie'
 import { signUp } from '@/http/users/sign-up'
 
 const signUpSchema = z
   .object({
     name: z
       .string()
+      .trim()
       .refine(
-        (value) => value.trim().split(' ').length >= 2,
+        (value) => value.split(/\s+/).length >= 2,
         'Por favor insira seu nome completo',
       ),
-    email: z.email('Por favor, insira um email válido'),
+    email: z.string().trim().pipe(z.email('Por favor, insira um email válido')),
     password: z
       .string()
       .min(6, 'A senha deve ter no mínimo 6 caracteres')
@@ -22,11 +27,18 @@ const signUpSchema = z
         /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
         'Senha deve conter pelo menos uma letra maiúscula, uma minúscula e um número',
       ),
-    passwordConfirmation: z.string(),
+    confirmPassword: z.string('Confirme a senha.'),
+    acceptTerms: z
+      .string()
+      .prefault('')
+      .refine(
+        (value) => value === 'on',
+        'Aceite os termos de uso para continuar.',
+      ),
   })
-  .refine((data) => data.password === data.passwordConfirmation, {
+  .refine((data) => data.password === data.confirmPassword, {
     message: 'As senhas não coincidem',
-    path: ['passwordConfirmation'],
+    path: ['confirmPassword'],
   })
 
 export async function signUpAction(data: FormData) {
@@ -44,10 +56,7 @@ export async function signUpAction(data: FormData) {
 
     const token = response.token
     const cookieStore = await cookies()
-    cookieStore.set('token', token, {
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    })
+    cookieStore.set(SESSION_COOKIE_NAME, token, sessionCookieOptions)
   } catch (err) {
     if (err instanceof HTTPError) {
       const { message } = await err.response.json()

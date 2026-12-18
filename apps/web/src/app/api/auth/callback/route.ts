@@ -1,6 +1,10 @@
 import { cookies } from 'next/headers'
 import { type NextRequest, NextResponse } from 'next/server'
 
+import {
+  SESSION_COOKIE_NAME,
+  sessionCookieOptions,
+} from '@/auth/session-cookie'
 import { signInWithGoogle } from '@/http/users/sign-in-with-google'
 
 export async function GET(request: NextRequest) {
@@ -16,10 +20,7 @@ export async function GET(request: NextRequest) {
   try {
     const { token } = await signInWithGoogle({ code })
     const cookiesStore = await cookies()
-    cookiesStore.set('token', token, {
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-    })
+    cookiesStore.set(SESSION_COOKIE_NAME, token, sessionCookieOptions)
 
     const url = request.nextUrl.clone()
     url.pathname = '/select-organization'

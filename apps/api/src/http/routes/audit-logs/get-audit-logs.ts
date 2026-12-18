@@ -4,6 +4,9 @@ import { z } from 'zod'
 
 import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
+import { getUserPermissions } from '@/utils/get-user-permissions'
+
+import { UnauthorizedError } from '../_errors/unauthorized-error'
 
 const auditEventTypes = ['SYSTEM', 'MEMBER', 'INVITE', 'INSTRUMENT', 'DATA', 'NOTIFICATION', 'ALERT'] as const
 
@@ -103,7 +106,16 @@ export async function getAuditLogs(app: FastifyInstance) {
         const { orgSlug } = request.params
         const { startDate, endDate, page, pageSize, type, actor } = request.query
 
-        const { organization } = await request.getUserMembership(orgSlug)
+        const { membership, organization } =
+          await request.getUserMembership(orgSlug)
+        const { cannot } = getUserPermissions(membership.userId, membership.role)
+
+        if (cannot('update', 'Organization')) {
+          throw new UnauthorizedError(
+            'Você não tem permissão para consultar os registros de auditoria.',
+          )
+        }
+
         const { start, end } = parseDateRange(startDate, endDate)
 
         const baseRangeFilter = {

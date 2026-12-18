@@ -4,6 +4,10 @@ import { HTTPError } from 'ky'
 import { cookies } from 'next/headers'
 import z from 'zod'
 
+import {
+  SESSION_COOKIE_NAME,
+  sessionCookieOptions,
+} from '@/auth/session-cookie'
 import { signInWithPassword } from '@/http/users/sign-in-with-password'
 
 const signInSchema = z.object({
@@ -24,10 +28,7 @@ export async function signInAction(data: FormData) {
   try {
     const { token } = await signInWithPassword({ email, password })
     const cookieStore = await cookies()
-    cookieStore.set('token', token, {
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-    })
+    cookieStore.set(SESSION_COOKIE_NAME, token, sessionCookieOptions)
   } catch (err) {
     if (err instanceof HTTPError) {
       const { message } = await err.response.json()

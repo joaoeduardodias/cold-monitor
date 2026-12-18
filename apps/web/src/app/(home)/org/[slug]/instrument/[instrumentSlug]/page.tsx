@@ -31,19 +31,19 @@ export default async function InstrumentPage({
   const permissions = await ability(slug)
   const canControlInstrument = Boolean(
     permissions?.can('manage', 'all') ||
-      permissions?.can('update', 'Instrument'),
+    permissions?.can('update', 'Instrument'),
   )
   const canReadHistory = Boolean(
     permissions?.can('manage', 'all') ||
-      permissions?.can('read', 'InstrumentData'),
+    permissions?.can('read', 'InstrumentData'),
   )
   const canGenerateHistory = Boolean(
     permissions?.can('manage', 'all') ||
-      permissions?.can('create', 'InstrumentData'),
+    permissions?.can('create', 'InstrumentData'),
   )
   const canEditHistory = Boolean(
     permissions?.can('manage', 'all') ||
-      permissions?.can('update', 'InstrumentData'),
+    permissions?.can('update', 'InstrumentData'),
   )
 
   const [{ organization }, { instrument }] = await Promise.all([

@@ -28,6 +28,13 @@ export const errorHandler: FastifyErrorHandler = (error, request, reply) => {
       message: error.message,
     })
   }
+  // Preserve client errors raised by Fastify plugins.
+  const statusCode = typeof error.statusCode === 'number' ? error.statusCode : 500
+
+  if (statusCode >= 400 && statusCode < 500) {
+    return reply.status(statusCode).send({ message: error.message })
+  }
+
   console.error(error)
 
   // send error to some observability platform

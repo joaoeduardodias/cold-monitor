@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 
 import { auth } from '@/http/middlewares/auth'
+import { deviceRateLimit } from '@/http/rate-limit'
 import { prisma } from '@/lib/prisma'
 import { getUserPermissions } from '@/utils/get-user-permissions'
 import { BadRequestError } from '../_errors/bad-request-error'
@@ -212,6 +213,7 @@ export async function devicesAuthLoginRoute(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().post(
     '/devices/auth/login',
     {
+      config: deviceRateLimit,
       schema: {
         tags: ['Auth'],
         summary: 'Authenticate a collector device.',

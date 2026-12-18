@@ -32,6 +32,17 @@ describe('GET /organizations/:orgSlug/audit-logs', () => {
     expect(response.statusCode).toBe(401)
   })
 
+  it('rejects an invalid token before querying membership', async () => {
+    const app = await buildTestApp(getAuditLogs)
+    const response = await app.inject({
+      method: 'GET',
+      url: '/organizations/acme/audit-logs',
+      headers: authHeaders('invalid'),
+    })
+    expect(response.statusCode).toBe(401)
+    expect(prismaMock.member.findFirst).not.toHaveBeenCalled()
+  })
+
   it('returns paginated logs aggregated from multiple sources', async () => {
     prismaMock.member.findFirst.mockResolvedValueOnce(asMember('ADMIN'))
     prismaMock.member.findMany.mockResolvedValue([
@@ -65,6 +76,21 @@ describe('GET /organizations/:orgSlug/audit-logs', () => {
     const body = response.json()
     expect(body.logs.length).toBeGreaterThanOrEqual(1)
     expect(body.pagination.page).toBe(1)
+  })
+
+  it('returns 401 for a member without organization permission', async () => {
+    prismaMock.member.findFirst.mockResolvedValue(asMember('VIEWER'))
+    const app = await buildTestApp(getAuditLogs)
+    const token = await signToken(app, { sub: uuid('user') })
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/organizations/acme/audit-logs',
+      headers: authHeaders(token),
+    })
+
+    expect(response.statusCode).toBe(401)
+    expect(prismaMock.member.findMany).not.toHaveBeenCalled()
   })
 
   it('returns 400 on invalid query params', async () => {

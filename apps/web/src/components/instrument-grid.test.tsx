@@ -126,11 +126,9 @@ it('times out silent instruments independently of healthy updates', async () => 
 })
 
 it('waits for readings or failures after the socket authenticates', async () => {
-  jest
-    .mocked(getInstrumentsByOrganization)
-    .mockResolvedValue({
-      instruments: [{ ...probe, id: 'one', isActive: true, orderDisplay: 1 }],
-    })
+  jest.mocked(getInstrumentsByOrganization).mockResolvedValue({
+    instruments: [{ ...probe, id: 'one', isActive: true, orderDisplay: 1 }],
+  })
   await act(async () => {
     render(grid)
   })

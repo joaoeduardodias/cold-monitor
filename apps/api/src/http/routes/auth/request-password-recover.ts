@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
+import { credentialRateLimit } from '@/http/rate-limit'
 import { BadRequestError } from '@/http/routes/_errors/bad-request-error'
 import { sendEmailWithValidation } from '@/lib/email'
 import { prisma } from '@/lib/prisma'
@@ -12,6 +13,7 @@ export async function requestPasswordRecover(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().post(
     '/password/recover',
     {
+      config: credentialRateLimit,
       schema: {
         tags: ['Auth'],
         summary: 'Password Recover.',

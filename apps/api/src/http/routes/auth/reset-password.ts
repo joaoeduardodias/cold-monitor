@@ -3,14 +3,19 @@ import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
+import { deviceRateLimit } from '@/http/rate-limit'
 import { prisma } from '@/lib/prisma'
 
 import { UnauthorizedError } from '../_errors/unauthorized-error'
+
+const PASSWORD_RECOVER_TTL_MS = 1000 * 60 * 60
+const PASSWORD_HASH_ROUNDS = 10
 
 export async function resetPassword(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().post(
     '/password/reset',
     {
+      config: deviceRateLimit,
       schema: {
         tags: ['Auth'],
         summary: 'Password Reset.',
@@ -34,20 +39,40 @@ export async function resetPassword(app: FastifyInstance) {
         },
       })
 
-      if (!tokenFromCode) {
+      if (!tokenFromCode || tokenFromCode.type !== 'PASSWORD_RECOVER') {
         throw new UnauthorizedError()
       }
 
-      const passwordHash = await hash(password, 6)
+      const isExpired =
+        Date.now() - tokenFromCode.createdAt.getTime() >=
+        PASSWORD_RECOVER_TTL_MS
 
-      await prisma.user.update({
-        where: {
-          id: tokenFromCode.userId,
-        },
-        data: {
-          passwordHash,
-        },
-      })
+      try {
+        if (isExpired) {
+          await prisma.token.delete({ where: { id: tokenFromCode.id } })
+          throw new UnauthorizedError()
+        }
+
+        const passwordHash = await hash(password, PASSWORD_HASH_ROUNDS)
+        // Claim the token first. A failed password update rolls back the claim.
+        await prisma.$transaction([
+          prisma.token.delete({ where: { id: tokenFromCode.id } }),
+          prisma.user.update({
+            where: { id: tokenFromCode.userId },
+            data: { passwordHash },
+          }),
+        ])
+      } catch (error) {
+        if (
+          error &&
+          typeof error === 'object' &&
+          'code' in error &&
+          error.code === 'P2025'
+        ) {
+          throw new UnauthorizedError()
+        }
+        throw error
+      }
 
       return reply.status(204).send()
     },

@@ -16,9 +16,7 @@ describe('OnboardingLauncher', () => {
   beforeEach(resetStore)
 
   it('semeia o store com a variante full quando pendente e há instrumentos', () => {
-    render(
-      <OnboardingLauncher pending role="ADMIN" hasInstruments slug="acme" />,
-    )
+    render(<OnboardingLauncher pending role="ADMIN" hasInstruments />)
     const s = useOnboardingStore.getState()
     expect(s.status).toBe('running')
     expect(s.variant).toBe('full')
@@ -26,26 +24,12 @@ describe('OnboardingLauncher', () => {
   })
 
   it('usa a variante setup quando não há instrumentos', () => {
-    render(
-      <OnboardingLauncher
-        pending
-        role="ADMIN"
-        hasInstruments={false}
-        slug="acme"
-      />,
-    )
+    render(<OnboardingLauncher pending role="ADMIN" hasInstruments={false} />)
     expect(useOnboardingStore.getState().variant).toBe('setup')
   })
 
   it('não faz nada quando não está pendente', () => {
-    render(
-      <OnboardingLauncher
-        pending={false}
-        role="ADMIN"
-        hasInstruments
-        slug="acme"
-      />,
-    )
+    render(<OnboardingLauncher pending={false} role="ADMIN" hasInstruments />)
     expect(useOnboardingStore.getState().status).toBe('idle')
   })
 })
