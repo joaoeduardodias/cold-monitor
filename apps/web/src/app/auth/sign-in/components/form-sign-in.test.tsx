@@ -86,3 +86,28 @@ describe('FormSignIn', () => {
     expect(screen.getByText('Não foi possível autenticar')).toBeInTheDocument()
   })
 })
+
+it('blocks invalid credentials locally and preserves password spaces', async () => {
+  mockedSignInAction.mockReset().mockResolvedValue({
+    success: false,
+    message: 'Credenciais inválidas',
+    errors: null,
+  })
+  const user = userEvent.setup()
+  render(<FormSignIn />)
+  const submit = screen.getByRole('button', { name: 'Entrar' })
+  expect(submit.closest('form')).toHaveAttribute('method', 'post')
+  await user.click(submit)
+  expect(
+    await screen.findByText('Por favor, insira um email válido'),
+  ).toBeVisible()
+  expect(mockedSignInAction).not.toHaveBeenCalled()
+  await user.type(screen.getByLabelText('Email'), ' user@example.com ')
+  await user.type(screen.getByLabelText('Senha'), ' secret123 ')
+  await user.click(submit)
+  expect(await screen.findByText('Credenciais inválidas')).toBeVisible()
+  expect(Object.fromEntries(mockedSignInAction.mock.calls[0][0])).toEqual({
+    email: 'user@example.com',
+    password: ' secret123 ',
+  })
+})

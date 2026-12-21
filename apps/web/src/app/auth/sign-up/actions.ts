@@ -2,7 +2,6 @@
 
 import { HTTPError } from 'ky'
 import { cookies } from 'next/headers'
-import z from 'zod'
 
 import {
   SESSION_COOKIE_NAME,
@@ -10,36 +9,7 @@ import {
 } from '@/auth/session-cookie'
 import { signUp } from '@/http/users/sign-up'
 
-const signUpSchema = z
-  .object({
-    name: z
-      .string()
-      .trim()
-      .refine(
-        (value) => value.split(/\s+/).length >= 2,
-        'Por favor insira seu nome completo',
-      ),
-    email: z.string().trim().pipe(z.email('Por favor, insira um email válido')),
-    password: z
-      .string()
-      .min(6, 'A senha deve ter no mínimo 6 caracteres')
-      .regex(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-        'Senha deve conter pelo menos uma letra maiúscula, uma minúscula e um número',
-      ),
-    confirmPassword: z.string('Confirme a senha.'),
-    acceptTerms: z
-      .string()
-      .prefault('')
-      .refine(
-        (value) => value === 'on',
-        'Aceite os termos de uso para continuar.',
-      ),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'As senhas não coincidem',
-    path: ['confirmPassword'],
-  })
+import { signUpSchema } from './schema'
 
 export async function signUpAction(data: FormData) {
   const result = signUpSchema.safeParse(Object.fromEntries(data))

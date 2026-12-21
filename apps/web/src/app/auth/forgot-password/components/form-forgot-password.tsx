@@ -1,47 +1,46 @@
 'use client'
 
-import { ArrowLeft, CheckCircle, Loader2, Mail } from 'lucide-react'
+import { ArrowLeft, Loader2, Mail } from 'lucide-react'
 import Link from 'next/link'
+import { useState } from 'react'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { CardContent, CardFooter } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useFormState } from '@/hooks/use-form-state'
+import { useActionForm } from '@/hooks/use-action-form'
 
 import { forgotPasswordAction } from '../actions'
+import { forgotPasswordSchema } from '../schema'
+import { FormResetPassword } from './form-reset-password'
 
 export function FormForgotPassword() {
-  const [{ success, message, errors }, handleSubmit, isPending] =
-    useFormState(forgotPasswordAction)
-
-  if (success) {
+  const [step, setStep] = useState<'request' | 'reset' | 'sent'>('request')
+  if (step !== 'request') {
     return (
-      <CardContent className="space-y-4 text-center">
-        <div className="flex justify-center">
-          <div className="rounded-full bg-green-600 p-3">
-            <CheckCircle className="size-8 text-white" />
-          </div>
-        </div>
-
-        <Alert>
-          <AlertTitle>Email enviado</AlertTitle>
-          <AlertDescription>{message}</AlertDescription>
-        </Alert>
-
-        <Button asChild className="h-11 w-full">
-          <Link href="/auth/sign-in">
-            <ArrowLeft className="mr-2 size-4" />
-            Voltar ao login
-          </Link>
-        </Button>
-      </CardContent>
+      <FormResetPassword
+        requested={step === 'sent'}
+        onRequest={() => setStep('request')}
+      />
     )
   }
+  return <RequestCode onContinue={(sent) => setStep(sent ? 'sent' : 'reset')} />
+}
+
+function RequestCode({ onContinue }: { onContinue: (sent: boolean) => void }) {
+  const { success, message, errors, handleSubmit, isPending, isReady, field } =
+    useActionForm(forgotPasswordSchema, forgotPasswordAction, () =>
+      onContinue(true),
+    )
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
+    <form
+      method="post"
+      noValidate
+      className="space-y-4"
+      onSubmit={handleSubmit}
+    >
       <CardContent className="space-y-4">
         {success === false && message && (
           <Alert variant="destructive">
@@ -58,14 +57,22 @@ export function FormForgotPassword() {
 
             <Input
               id="email"
-              name="email"
+              autoComplete="email"
+              inputMode="email"
+              {...field('email')}
               placeholder="seu@email.com"
               className="h-11 pl-10"
             />
           </div>
 
           {errors?.email && (
-            <p className="ml-1 text-xs text-red-600">{errors.email[0]}</p>
+            <p
+              role="alert"
+              id="email-error"
+              className="ml-1 text-xs text-red-600"
+            >
+              {errors.email}
+            </p>
           )}
         </div>
       </CardContent>
@@ -74,7 +81,7 @@ export function FormForgotPassword() {
         <Button
           type="submit"
           className="h-11 w-full cursor-pointer"
-          disabled={isPending}
+          disabled={!isReady || isPending}
         >
           {isPending ? (
             <>
@@ -82,10 +89,18 @@ export function FormForgotPassword() {
               Enviando...
             </>
           ) : (
-            'Enviar link de recuperação'
+            'Enviar código de recuperação'
           )}
         </Button>
 
+        <Button
+          type="button"
+          variant="link"
+          disabled={isPending}
+          onClick={() => onContinue(false)}
+        >
+          Já tenho um código
+        </Button>
         <Link
           href="/auth/sign-in"
           className="text-muted-foreground inline-flex items-center text-sm hover:underline"

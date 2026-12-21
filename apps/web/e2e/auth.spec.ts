@@ -43,3 +43,33 @@ test.describe('authentication', () => {
     expect(session?.expires).toBeGreaterThan(Date.now() / 1000 + 6 * 86400)
   })
 })
+
+test.describe('native authentication forms', () => {
+  test.use({ javaScriptEnabled: false })
+
+  for (const route of ['sign-in', 'sign-up', 'forgot-password']) {
+    test(`keeps ${route} data out of the URL without JavaScript`, async ({
+      page,
+    }) => {
+      const path = `/auth/${route}`
+      await page.goto(path)
+      await page.locator('input[name="email"]').fill('test@example.com')
+      if (route !== 'forgot-password') {
+        await page.locator('input[name="password"]').fill('dummy-password')
+      }
+
+      const submission = page.waitForRequest((request) =>
+        request.isNavigationRequest(),
+      )
+      await page.route('**/auth/**', (route) => route.fulfill({ status: 204 }))
+      await expect(page.locator('button[type="submit"]')).toBeDisabled()
+      await page
+        .locator('form')
+        .evaluate((form: HTMLFormElement) => form.submit())
+      const request = await submission
+      expect(new URL(request.url()).search).toBe('')
+      expect(request.method()).toBe('POST')
+      expect(request.postData()).toContain('email=test%40example.com')
+    })
+  }
+})

@@ -1,14 +1,29 @@
 'use server'
 
-import z from 'zod'
+import {
+  requestPasswordRecovery,
+  resetPassword,
+} from '@/http/users/password-recovery'
 
-const forgotPasswordSchema = z.object({
-  email: z.email('Informe um email válido'),
-})
+import {
+  forgotPasswordSchema,
+  recoveryNotice,
+  resetPasswordSchema,
+} from './schema'
+
+function failure(message: string, status?: number) {
+  return {
+    success: false,
+    message:
+      status === 429
+        ? 'Muitas tentativas. Aguarde alguns minutos e tente novamente.'
+        : message,
+    errors: null,
+  }
+}
 
 export async function forgotPasswordAction(formData: FormData) {
   const result = forgotPasswordSchema.safeParse(Object.fromEntries(formData))
-
   if (!result.success) {
     return {
       success: false,
@@ -17,20 +32,45 @@ export async function forgotPasswordAction(formData: FormData) {
     }
   }
 
+  const error = 'Não foi possível solicitar o código. Tente novamente.'
   try {
-    // 🔐 Envio real do email entra aqui
-    await new Promise((resolve) => setTimeout(resolve, 1500))
+    const { status } = await requestPasswordRecovery(result.data.email)
+    if (status !== 201) return failure(error, status)
+    return {
+      success: true,
+      message: recoveryNotice,
+      errors: null,
+    }
   } catch {
+    return failure(error)
+  }
+}
+
+export async function resetPasswordAction(formData: FormData) {
+  const result = resetPasswordSchema.safeParse(Object.fromEntries(formData))
+  if (!result.success) {
     return {
       success: false,
-      message: 'Erro encontrado. Por favor, tente novamente mais tarde.',
-      errors: null,
+      message: null,
+      errors: result.error.flatten().fieldErrors,
     }
   }
 
-  return {
-    success: true,
-    message: null,
-    errors: null,
+  const error = 'Não foi possível redefinir a senha. Tente novamente.'
+  try {
+    const { code, password } = result.data
+    const { status } = await resetPassword(code, password)
+    if (status === 401)
+      return failure(
+        'Código inválido ou expirado. Confira o código ou solicite outro.',
+      )
+    if (status !== 204) return failure(error, status)
+    return {
+      success: true,
+      message: 'Senha redefinida com sucesso.',
+      errors: null,
+    }
+  } catch {
+    return failure(error)
   }
 }

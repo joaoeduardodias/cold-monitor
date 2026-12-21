@@ -12,9 +12,10 @@ import { Button } from '@/components/ui/button'
 import { CardContent, CardFooter } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useFormState } from '@/hooks/use-form-state'
+import { useActionForm } from '@/hooks/use-action-form'
 
 import { signInAction } from '../actions'
+import { signInSchema } from '../schema'
 
 type FormSignInProps = {
   googleError?: string | null
@@ -24,15 +25,13 @@ export function FormSignIn({ googleError }: FormSignInProps) {
   const router = useRouter()
   const [showPassword, setShowPassword] = useState(false)
 
-  const [{ success, message, errors }, handleSubmit, isPending] = useFormState(
-    signInAction,
-    () => {
+  const { success, message, errors, handleSubmit, isPending, isReady, field } =
+    useActionForm(signInSchema, signInAction, () => {
       router.push('/select-organization')
-    },
-  )
+    })
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form method="post" noValidate onSubmit={handleSubmit}>
       <CardContent className="space-y-4">
         {googleError && (
           <Alert variant="destructive">
@@ -56,13 +55,19 @@ export function FormSignIn({ googleError }: FormSignInProps) {
           <Input
             id="email"
             type="text"
-            name="email"
+            {...field('email')}
             placeholder="seu@email.com"
             className="h-11"
           />
 
           {errors?.email && (
-            <p className="ml-1 text-xs text-red-600">{errors.email[0]}</p>
+            <p
+              role="alert"
+              id="email-error"
+              className="ml-1 text-xs text-red-600"
+            >
+              {errors.email}
+            </p>
           )}
         </div>
 
@@ -73,7 +78,7 @@ export function FormSignIn({ googleError }: FormSignInProps) {
             <Input
               id="password"
               type={showPassword ? 'text' : 'password'}
-              name="password"
+              {...field('password')}
               placeholder="••••••••"
               className="h-11"
             />
@@ -92,7 +97,13 @@ export function FormSignIn({ googleError }: FormSignInProps) {
           </div>
 
           {errors?.password && (
-            <p className="ml-1 text-xs text-red-600">{errors.password[0]}</p>
+            <p
+              role="alert"
+              id="password-error"
+              className="ml-1 text-xs text-red-600"
+            >
+              {errors.password}
+            </p>
           )}
         </div>
 
@@ -110,7 +121,7 @@ export function FormSignIn({ googleError }: FormSignInProps) {
         <Button
           type="submit"
           className="h-11 w-full cursor-pointer"
-          disabled={isPending}
+          disabled={!isReady || isPending}
         >
           {isPending ? (
             <>
@@ -122,7 +133,7 @@ export function FormSignIn({ googleError }: FormSignInProps) {
           )}
         </Button>
         <AuthDivider />
-        <ButtonGoogle isPending={isPending} />
+        <ButtonGoogle isPending={!isReady || isPending} />
         <div className="text-center text-sm text-gray-600">
           Não tem uma conta?{' '}
           <Link

@@ -2,7 +2,6 @@
 
 import { HTTPError } from 'ky'
 import { cookies } from 'next/headers'
-import z from 'zod'
 
 import {
   SESSION_COOKIE_NAME,
@@ -10,10 +9,7 @@ import {
 } from '@/auth/session-cookie'
 import { signInWithPassword } from '@/http/users/sign-in-with-password'
 
-const signInSchema = z.object({
-  email: z.email('Por favor, insira um email válido'),
-  password: z.string().min(6, 'A senha deve ter no mínimo 6 caracteres'),
-})
+import { signInSchema } from './schema'
 
 export async function signInAction(data: FormData) {
   const result = signInSchema.safeParse(Object.fromEntries(data))

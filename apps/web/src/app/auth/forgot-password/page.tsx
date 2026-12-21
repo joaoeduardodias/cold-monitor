@@ -8,7 +8,7 @@ export default async function ForgotPasswordPage() {
     <Card className="w-full max-w-md border-black/5 shadow-xl shadow-blue-950/10">
       <AuthCardHeader
         title="Recuperar senha"
-        description="Enviaremos um link de recuperação para seu email"
+        description="Use o código enviado por e-mail para criar uma nova senha."
       />
       <FormForgotPassword />
     </Card>

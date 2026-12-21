@@ -4,6 +4,7 @@ import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { Controller } from 'react-hook-form'
 
 import { AuthDivider } from '@/components/auth-divider'
 import { ButtonGoogle } from '@/components/button-google'
@@ -13,9 +14,10 @@ import { CardContent, CardFooter } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useFormState } from '@/hooks/use-form-state'
+import { useActionForm } from '@/hooks/use-action-form'
 
 import { signUpAction } from '../actions'
+import { signUpSchema } from '../schema'
 
 export function FormSignUp() {
   const router = useRouter()
@@ -23,16 +25,21 @@ export function FormSignUp() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
-  const [{ success, message, errors }, handleSubmit, isPending] = useFormState(
-    signUpAction,
-    () => {
-      // router.push("/auth/sign-in")
-      router.push('/')
-    },
-  )
+  const {
+    success,
+    message,
+    errors,
+    handleSubmit,
+    isPending,
+    isReady,
+    field,
+    control,
+  } = useActionForm(signUpSchema, signUpAction, () => {
+    router.push('/')
+  })
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form method="post" noValidate onSubmit={handleSubmit}>
       <CardContent className="space-y-4">
         {success === false && message && (
           <Alert variant="destructive">
@@ -48,12 +55,18 @@ export function FormSignUp() {
           <Label htmlFor="name">Nome</Label>
           <Input
             id="name"
-            name="name"
+            {...field('name')}
             placeholder="Seu nome completo"
             className="h-11"
           />
           {errors?.name && (
-            <p className="ml-1 text-xs text-red-600">{errors.name[0]}</p>
+            <p
+              role="alert"
+              id="name-error"
+              className="ml-1 text-xs text-red-600"
+            >
+              {errors.name}
+            </p>
           )}
         </div>
 
@@ -61,12 +74,18 @@ export function FormSignUp() {
           <Label htmlFor="email">Email</Label>
           <Input
             id="email"
-            name="email"
+            {...field('email')}
             placeholder="seu@email.com"
             className="h-11"
           />
           {errors?.email && (
-            <p className="ml-1 text-xs text-red-600">{errors.email[0]}</p>
+            <p
+              role="alert"
+              id="email-error"
+              className="ml-1 text-xs text-red-600"
+            >
+              {errors.email}
+            </p>
           )}
         </div>
 
@@ -75,7 +94,7 @@ export function FormSignUp() {
           <div className="relative">
             <Input
               id="password"
-              name="password"
+              {...field('password')}
               type={showPassword ? 'text' : 'password'}
               placeholder="••••••••"
               className="h-11"
@@ -95,7 +114,13 @@ export function FormSignUp() {
           </div>
 
           {errors?.password && (
-            <p className="ml-1 text-xs text-red-600">{errors.password[0]}</p>
+            <p
+              role="alert"
+              id="password-error"
+              className="ml-1 text-xs text-red-600"
+            >
+              {errors.password}
+            </p>
           )}
         </div>
 
@@ -105,7 +130,7 @@ export function FormSignUp() {
           <div className="relative">
             <Input
               id="confirmPassword"
-              name="confirmPassword"
+              {...field('confirmPassword')}
               type={showConfirmPassword ? 'text' : 'password'}
               placeholder="••••••••"
               className="h-11"
@@ -124,14 +149,35 @@ export function FormSignUp() {
           </div>
 
           {errors?.confirmPassword && (
-            <p className="ml-1 text-xs text-red-600">
-              {errors.confirmPassword[0]}
+            <p
+              role="alert"
+              id="confirmPassword-error"
+              className="ml-1 text-xs text-red-600"
+            >
+              {errors.confirmPassword}
             </p>
           )}
         </div>
 
         <div className="flex items-start justify-center space-x-3">
-          <Checkbox id="terms" name="acceptTerms" />
+          <Controller
+            control={control}
+            name="acceptTerms"
+            defaultValue={''}
+            render={({ field, fieldState }) => (
+              <Checkbox
+                id="terms"
+                ref={field.ref}
+                name={field.name}
+                checked={field.value === 'on'}
+                onCheckedChange={(checked) =>
+                  field.onChange(checked ? 'on' : 'off')
+                }
+                aria-invalid={!!fieldState.error}
+                aria-describedby="acceptTerms-error"
+              />
+            )}
+          />
           <Label htmlFor="terms" className="text-sm leading-relaxed">
             Aceito os{' '}
             <Link href="/terms" className="underline">
@@ -145,7 +191,13 @@ export function FormSignUp() {
         </div>
 
         {errors?.acceptTerms && (
-          <p className="ml-1 text-xs text-red-600">{errors.acceptTerms[0]}</p>
+          <p
+            role="alert"
+            id="acceptTerms-error"
+            className="ml-1 text-xs text-red-600"
+          >
+            {errors.acceptTerms}
+          </p>
         )}
       </CardContent>
 
@@ -153,7 +205,7 @@ export function FormSignUp() {
         <Button
           type="submit"
           className="h-11 w-full cursor-pointer"
-          disabled={isPending}
+          disabled={!isReady || isPending}
         >
           {isPending ? (
             <>
@@ -165,7 +217,7 @@ export function FormSignUp() {
           )}
         </Button>
         <AuthDivider />
-        <ButtonGoogle isPending={isPending} />
+        <ButtonGoogle isPending={!isReady || isPending} />
 
         <div className="text-center text-sm text-gray-600">
           Já possui conta?{' '}
