@@ -44,8 +44,7 @@ public sealed class MainWindow : Form
         {
             panel.Controls.Add(new Label { Text = label, AutoSize = true, Margin = new Padding(3, 12, 3, 2) });
             input.AccessibleName = label;
-            input.Dock = DockStyle.Top;
-            panel.Controls.Add(input);
+            panel.Controls.Add(new InputFrame(input) { Dock = DockStyle.Top });
         }
         Field("Endereço da API do Sitrad", url);
         Field("Usuário do Sitrad", user);
@@ -138,10 +137,11 @@ public sealed class MainWindow : Form
             return;
         }
         using var dialog = new Form { Text = "Interromper envio", StartPosition = FormStartPosition.CenterParent,
-            ClientSize = new Size(360, 145), FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false };
-        var input = new TextBox { UseSystemPasswordChar = true, AccessibleName = "Senha de parada", Bounds = new Rectangle(20, 50, 320, 30) };
-        var confirm = new Button { Text = "Confirmar", DialogResult = DialogResult.OK, Bounds = new Rectangle(220, 92, 120, 32) };
-        dialog.Controls.AddRange([new Label { Text = "Digite a senha de parada", AutoSize = true, Location = new Point(20, 18) }, input, confirm]);
+            BackColor = Color.White, Font = Font, ClientSize = new Size(360, 155), FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false };
+        var input = new TextBox { UseSystemPasswordChar = true, AccessibleName = "Senha de parada" };
+        var field = new InputFrame(input) { Location = new Point(20, 44), MinimumSize = new Size(320, 0) };
+        var confirm = new Button { Text = "Confirmar", DialogResult = DialogResult.OK, Bounds = new Rectangle(220, 102, 120, 32) };
+        dialog.Controls.AddRange([new Label { Text = "Digite a senha de parada", AutoSize = true, Location = new Point(20, 18) }, field, confirm]);
         dialog.AcceptButton = confirm;
         if (dialog.ShowDialog(this) != DialogResult.OK || session == null) return;
         if (settings.Device?.CanStop(input.Text) != true)
