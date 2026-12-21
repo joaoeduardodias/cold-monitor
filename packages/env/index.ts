@@ -24,7 +24,10 @@ export const env = createEnv({
     NEXT_PUBLIC_APP_URL: z.url(),
   },
   runtimeEnv: {
-    PORT: process.env.PORT,
+    PORT:
+      process.env.NODE_ENV === 'production'
+        ? process.env.PORT
+        : process.env.COLD_MONITOR_API_PORT ?? process.env.PORT,
     DATABASE_URL: process.env.DATABASE_URL,
     JWT_SECRET: process.env.JWT_SECRET,
     GOOGLE_OAUTH_CLIENT_ID: process.env.GOOGLE_OAUTH_CLIENT_ID,

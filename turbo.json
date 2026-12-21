@@ -13,6 +13,9 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "test:native": {
+      "cache": false
+    },
     "test:integration": {
       "cache": false,
       "passThroughEnv": ["DATABASE_URL"]
@@ -21,6 +24,18 @@
       "dependsOn": ["^check-types"]
     },
     "dev": {
+      "passThroughEnv": [
+        "PORT",
+        "COLD_MONITOR_API_PORT",
+        "NEXT_PUBLIC_API_URL",
+        "NEXT_PUBLIC_APP_URL",
+        "GOOGLE_OAUTH_CLIENT_REDIRECT_URI",
+        "COLLECTOR_API_BASE_URL",
+        "COLLECTOR_WS_URL",
+        "WSL_DISTRO_NAME",
+        "WSL_INTEROP",
+        "WSLENV"
+      ],
       "cache": false,
       "persistent": true
     }

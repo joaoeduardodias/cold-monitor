@@ -6,12 +6,15 @@
   "author": "Cold Monitor",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node ../../scripts/dev.mjs collector",
+    "dev:electron": "vite",
     "lint": "biome lint .",
     "preview": "vite preview",
     "postinstall": "electron-builder install-app-deps",
     "build": "vite build",
-    "test": "tsx --test electron/utils/convert-to-number.test.ts electron/utils/create-slug.test.ts electron/utils/reliable-readings.test.ts",
+    "test": "tsx --test electron/utils/convert-to-number.test.ts electron/utils/create-slug.test.ts electron/utils/reliable-readings.test.ts src/stop-auth.test.ts",
+    "test:native": "node native/installer.test.mjs && dotnet test native/Collector.sln",
+    "dist:native": "node -e \"require('node:fs').mkdirSync('native/dist', {recursive:true})\" && dotnet publish native/Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o native/obj/publish && makensis native/installer.nsi",
     "dist": "pnpm build && electron-builder --win --x64"
   },
   "dependencies": {

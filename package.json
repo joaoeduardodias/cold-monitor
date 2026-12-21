@@ -3,11 +3,14 @@
   "private": true,
   "scripts": {
     "build": "turbo run build",
-    "dev": "turbo run dev",
-    "dev:collector": "pnpm --filter @cold-monitor/collector dev",
-    "dist:collector": "pnpm --filter @cold-monitor/collector dist",
+    "dev": "pnpm --filter @cold-monitor/api env:load node ../../scripts/dev.mjs",
+    "dev:collector": "node scripts/dev.mjs collector",
+    "dev:collector:electron": "pnpm --filter @cold-monitor/collector dev:electron",
+    "test:collector": "turbo run test:native --filter=@cold-monitor/collector",
+    "dist:collector": "pnpm --filter @cold-monitor/collector dist:native",
+    "dist:collector:electron": "pnpm --filter @cold-monitor/collector dist",
     "lint": "turbo run lint",
-    "test": "turbo run test",
+    "test": "node scripts/dev.test.mjs && turbo run test",
     "test:integration": "turbo run test:integration",
     "test:e2e": "pnpm --filter web test:e2e"
   },

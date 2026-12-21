@@ -11,6 +11,8 @@ import { useEffect, useState } from 'react'
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form'
 import * as z from 'zod'
 
+import { stopAuthSchema } from './stop-auth'
+
 const configSchema = z.object({
   sitradUrl: z.string().url('URL inválida'),
   username: z.string().min(1, 'Usuário obrigatório'),
@@ -69,8 +71,11 @@ export default function App() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [showStopAuthModal, setShowStopAuthModal] = useState(false)
-  const [stopAuthPassword, setStopAuthPassword] = useState('')
-  const [stopping, setStopping] = useState(false)
+  const stopForm = useForm({
+    resolver: zodResolver(stopAuthSchema),
+    defaultValues: { password: '' },
+  })
+  const { isSubmitting: stopping, errors: stopErrors } = stopForm.formState
   const [startBlocked, setStartBlocked] = useState(false)
   const [startBlockedReason, setStartBlockedReason] = useState('')
 
@@ -166,20 +171,12 @@ export default function App() {
   })
 
   const openStopAuthModal = () => {
-    setStopAuthPassword('')
+    stopForm.reset()
     setShowStopAuthModal(true)
   }
 
-  const stop = async () => {
-    if (!stopAuthPassword.trim()) {
-      setStatus('error')
-      setMessage('Digite a senha de parada para interromper o envio.')
-      return
-    }
-
-    setStopping(true)
-    const result = await window.electronAPI.stopWithAuth(stopAuthPassword)
-    setStopping(false)
+  const stop = stopForm.handleSubmit(async ({ password }) => {
+    const result = await window.electronAPI.stopWithAuth(password)
     if (!result.success) {
       setStatus('error')
       setMessage(result.error ?? 'Senha inválida.')
@@ -189,7 +186,8 @@ export default function App() {
     setShowStopAuthModal(false)
     setStatus('stopped')
     setMessage('Envio interrompido.')
-  }
+    stopForm.reset()
+  })
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: efeito de montagem única — assina os canais IPC uma vez; re-assinar a cada render duplicaria listeners
   useEffect(() => {
@@ -344,30 +342,30 @@ export default function App() {
 
           {showStopAuthModal && (
             <div className="modal-overlay">
-              <div className="modal-panel">
+              <form method="post" onSubmit={stop} className="modal-panel">
                 <h2>Autenticar parada</h2>
                 <p>Digite a senha para interromper o envio.</p>
                 <input
                   type="password"
-                  value={stopAuthPassword}
-                  onChange={(event) => setStopAuthPassword(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') void stop()
-                  }}
+                  {...stopForm.register('password')}
+                  aria-label="Senha de parada"
+                  aria-invalid={!!stopErrors.password}
+                  aria-describedby="stop-password-error"
                   placeholder="Senha de parada"
                   // biome-ignore lint/a11y/noAutofocus: modal aberto por ação do usuário — o foco imediato no campo de senha é o comportamento esperado
                   autoFocus
                 />
+                <p id="stop-password-error" role="alert">{stopErrors.password?.message}</p>
                 <div className="modal-actions">
                   <button type="button" className="btn btn-secondary" onClick={() => setShowStopAuthModal(false)} disabled={stopping}>
                     Cancelar
                   </button>
-                  <button type="button" className="btn btn-danger" onClick={stop} disabled={stopping}>
+                  <button type="submit" className="btn btn-danger" disabled={stopping}>
                     {stopping && <Loader2 className="animate-spin" size={18} />}
                     Confirmar parada
                   </button>
                 </div>
-              </div>
+              </form>
             </div>
           )}
         </div>

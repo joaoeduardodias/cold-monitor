@@ -1,6 +1,35 @@
 # Cold Monitor Collector
 
-## Seguranca e ativacao
+## Windows collector (.NET 8)
+
+The native solution is in `native/Collector.sln`. Run from the repository root on Windows with the .NET 8 SDK (or a compatible newer SDK), pnpm and NSIS 3 on PATH.
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm dev` | Start the web app, API and native collector together on Windows or WSL |
+| `pnpm dev:collector` | Run the Windows Forms app alone against localhost:3333 by default |
+| `pnpm test:collector` | Run core, loopback HTTP/WebSocket and Windows tests |
+| `pnpm dist:collector` | Create the self-contained win-x64 installer in `apps/collector/native/dist/coldmonitor-collector-setup.exe` |
+| `dotnet test apps/collector/native/Tests` | Run portable tests on Linux or Windows |
+
+Run `pnpm dev` at the repository root to coordinate ports. It checks the API and web ports (3333 and 3000 by default), tries the next available ports and prints both URLs. Local HTTP, WebSocket, CORS and the local Google callback use those URLs for this session. Google sign-in requires the selected redirect URI to be registered with Google. In WSL, install the .NET SDK on Windows and make `dotnet.exe` available on PATH. On other non-Windows platforms only the API and web app run.
+
+The regular Turbo test and build tasks still cover Electron and the other apps. Run the native tests separately. Distribute only `coldmonitor-collector-setup.exe`. Interactive setup closes automatically and opens the collector after installation. Silent setup (`/S`) skips the immediate launch. Both register the app at user login. Collection always starts manually. Exiting during collection requires the stop password. An uninstall retains settings and pending batches.
+
+### Switching collectors
+
+1. Verify Electron has delivered all pending JSON batches in its userData readings directory. Stop and exit Electron, keep its data and disable its login entry. Do not uninstall it while pending data exists. The old uninstaller can delete its data.
+2. Install the native app under the Windows account that will operate it. Enter the Sitrad URL and credentials again and test connectivity. Use a fresh setup token from the organization download page. First activation requires network access. Credential replacement can invalidate an older device token.
+3. Start sending. Check the organization, instrument names, zero readings, offline recovery and acknowledgement in a pilot installation. Verify stop authentication before broad deployment. Never run two agents for the same organization.
+4. For rollback, drain and stop the native app first. Use `pnpm dev:collector:electron` or `pnpm dist:collector:electron` for the legacy app and reactivate it if necessary. Neither app imports the other's credentials or queue automatically.
+
+The native app protects settings using Windows DPAPI for the current user under `%LOCALAPPDATA%\ColdMonitor`. Pending batches are stored in `readings/<organization UUID>` there. Restrict access to this directory and monitor disk space. A malformed batch stops delivery and remains on disk for investigation.
+
+Release defaults to `https://api-cold-monitor.onrender.com`. The native app accepts the environment variables described below, then overrides them with `.env` and `.env.local` beside the executable, in that order. Only loopback supports cleartext HTTP/WS. Bind a verified Sitrad DER certificate to the exact configured Sitrad URL for self-signed deployments. An optional `config.json` beside the executable can provision the device. Remove plaintext provisioning files after successful activation. Do not package credentials. The installer does not publish to the web download route.
+
+## Legacy Electron collector
+
+### Seguranca e ativacao
 
 - Credenciais sensiveis do coletor sao persistidas com protecao do sistema operacional quando disponivel.
 - O `setupToken` e usado apenas no primeiro login bem-sucedido e depois e removido do armazenamento local.

@@ -1,0 +1,5 @@
+bin/
+obj/
+dist/
+config.json
+!Collector.sln
