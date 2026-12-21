@@ -33,6 +33,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { getAlertReadSignatures } from '@/http/alerts/get-alert-read-signatures'
 import { markAlertAsRead } from '@/http/alerts/mark-alert-as-read'
 import { cn } from '@/lib/utils'
+import { instrumentUnit } from '@/utils/instrument-unit'
 
 import { Badge } from './ui/badge'
 
@@ -293,7 +294,7 @@ export function AlertsPanel({
   }
 
   const getThresholdDescription = (alert: InstrumentAlert) => {
-    const unit = alert.type === 'TEMPERATURE' ? '°C' : 'kPa'
+    const unit = instrumentUnit[alert.type].suffix
     const isAbove = alert.thresholdType === 'max'
 
     return {
@@ -504,7 +505,7 @@ export function AlertsPanel({
                                 {alert.value.toFixed(1)}
                               </span>
                               <span className="text-muted-foreground text-sm">
-                                {alert.type === 'TEMPERATURE' ? '°C' : 'kPa'}
+                                {instrumentUnit[alert.type].symbol}
                               </span>
                             </div>
 

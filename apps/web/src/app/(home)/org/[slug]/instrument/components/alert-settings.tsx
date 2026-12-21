@@ -10,6 +10,8 @@ import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useControlledForm } from '@/hooks/use-controlled-form'
+import { alertSchema } from '@/lib/settings-schemas'
 
 export function AlertSettings({ id }: { id: string }) {
   const [settings, setSettings] = useState({
@@ -66,10 +68,13 @@ export function AlertSettings({ id }: { id: string }) {
     }))
   }
 
-  const handleSave = () => {
+  const handleSave = useControlledForm(
+    alertSchema,
+    settings,
+  )(() => {
     // Aqui seria feita a chamada para salvar as configurações
     toast.success('Configurações salvas com sucesso!')
-  }
+  })
 
   return (
     <Tabs defaultValue="temperature" data-instrument-id={id}>

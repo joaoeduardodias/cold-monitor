@@ -70,13 +70,16 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useControlledForm } from '@/hooks/use-controlled-form'
 import { generateInstrumentData } from '@/http/instruments/generate-instrument-data'
 import {
   getInstrumentData,
   type InstrumentDataPoint,
 } from '@/http/instruments/get-instrument-data'
 import { updateInstrumentData } from '@/http/instruments/update-instrument-data'
+import { generationSchema, historySchema } from '@/lib/settings-schemas'
 import { escapeHtml } from '@/utils/escape-html'
+import { instrumentUnit } from '@/utils/instrument-unit'
 
 type MetricField = 'temperature' | 'pressure'
 
@@ -353,8 +356,8 @@ export function HistoryTable({
   )
 
   const primaryMetricLabel =
-    instrumentType === 'PRESSURE' ? 'Pressao' : 'Temperatura'
-  const primaryMetricUnit = instrumentType === 'PRESSURE' ? 'Bar' : '°C'
+    instrumentType === 'PRESSURE' ? 'Pressão' : 'Temperatura'
+  const primaryMetricUnit = instrumentUnit[instrumentType].symbol
   const hasChanges = Object.keys(pendingEdits).length > 0
   const deferredValueFilter = useDeferredValue(valueFilter)
   const deferredChartConfig = useDeferredValue(chartConfig)
@@ -715,7 +718,6 @@ export function HistoryTable({
 
     const isPressure = instrumentType === 'PRESSURE'
     const metricLabel = isPressure ? 'Pressão' : 'Temp.'
-    const metricUnit = isPressure ? 'kPa' : '°C'
 
     const PRINT_COLS = 8
     const PRINT_ROWS = 6
@@ -782,7 +784,7 @@ export function HistoryTable({
     overlay.innerHTML = `
       <h1>${escapeHtml(organizationName)}</h1>
       <h2>${escapeHtml(instrumentName)}</h2>
-      <p class="meta">Período: ${escapeHtml(startDate)} até ${escapeHtml(endDate)} &nbsp;·&nbsp; ${filteredReadings.length} registros &nbsp;·&nbsp; ${escapeHtml(metricLabel)} (${escapeHtml(metricUnit)})</p>
+      <p class="meta">Período: ${escapeHtml(startDate)} até ${escapeHtml(endDate)} &nbsp;·&nbsp; ${filteredReadings.length} registros &nbsp;·&nbsp; ${escapeHtml(metricLabel)} (${escapeHtml(primaryMetricUnit)})</p>
       ${chartBlock}
       <p class="section-title">Dados do Histórico</p>
       ${tablesHTML}
@@ -1061,24 +1063,28 @@ export function HistoryTable({
     return true
   }
 
-  const saveAllChanges = async () => {
-    if (!hasChanges) return
+  const saveAllChanges = useControlledForm(historySchema, { pendingEdits })(
+    async (values) => {
+      if (!hasChanges) return
 
-    try {
-      await updateInstrumentData({
-        orgSlug,
-        data: Object.entries(pendingEdits).map(([pointId, editData]) => ({
-          id: pointId,
-          editData,
-        })),
-      })
+      try {
+        await updateInstrumentData({
+          orgSlug,
+          data: Object.entries(values.pendingEdits).map(
+            ([pointId, editData]) => ({
+              id: pointId,
+              editData,
+            }),
+          ),
+        })
 
-      toast.success('Alteracoes salvas com sucesso')
-      await loadData()
-    } catch {
-      toast.error('Falha ao salvar alteracoes do historico')
-    }
-  }
+        toast.success('Alteracoes salvas com sucesso')
+        await loadData()
+      } catch {
+        toast.error('Falha ao salvar alteracoes do historico')
+      }
+    },
+  )
 
   const resetChanges = () => {
     setAllReadings((prev) =>
@@ -1099,34 +1105,22 @@ export function HistoryTable({
     toast.info('Alteracoes desfeitas')
   }
 
-  const generateDataPoints = async () => {
-    const start = new Date(dataGenConfig.startDate)
-    const end = new Date(dataGenConfig.endDate)
-    const defrostDate = dataGenConfig.defrostDate
-      ? new Date(dataGenConfig.defrostDate)
+  const generateDataPoints = useControlledForm(
+    generationSchema,
+    dataGenConfig,
+  )(async (values) => {
+    const start = new Date(values.startDate)
+    const end = new Date(values.endDate)
+    const defrostDate = values.defrostDate
+      ? new Date(values.defrostDate)
       : undefined
-    const variation = Number.parseFloat(dataGenConfig.variation)
-    const initialTemp = dataGenConfig.initialValue
-      ? Number.parseFloat(dataGenConfig.initialValue)
+    const variation = Number(values.variation)
+    const initialTemp = values.initialValue
+      ? Number(values.initialValue)
       : undefined
-    const averageTemp = dataGenConfig.averageValue
-      ? Number.parseFloat(dataGenConfig.averageValue)
+    const averageTemp = values.averageValue
+      ? Number(values.averageValue)
       : undefined
-
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-      toast.error('Informe um periodo valido para gerar dados')
-      return
-    }
-
-    if (start >= end) {
-      toast.error('A data inicial precisa ser menor que a final')
-      return
-    }
-
-    if (Number.isNaN(variation) || variation <= 0) {
-      toast.error('Informe uma variacao valida')
-      return
-    }
 
     setIsGenerating(true)
     setGenerationProgress(15)
@@ -1164,7 +1158,7 @@ export function HistoryTable({
         setGenerationProgress(0)
       }, 300)
     }
-  }
+  })
 
   const { hasTemperatureSeries, hasPressureSeries, yAxisScale } =
     useMemo(() => {
@@ -1541,7 +1535,7 @@ export function HistoryTable({
             {chartConfig.limitValue && (
               <div className="rounded border border-red-200 bg-red-50 px-2 py-1 text-xs">
                 Limite: {chartConfig.limitValue}
-                {primaryMetricUnit}
+                {instrumentUnit[instrumentType].suffix}
               </div>
             )}
             {chartConfig.tempVariation !== '1' && (
@@ -1553,7 +1547,7 @@ export function HistoryTable({
               <div className="rounded border border-green-200 bg-green-50 px-2 py-1 text-xs">
                 Range: {chartConfig.minValue || 'auto'} a{' '}
                 {chartConfig.maxValue || 'auto'}
-                {primaryMetricUnit}
+                {instrumentUnit[instrumentType].suffix}
               </div>
             )}
           </div>
@@ -1614,8 +1608,8 @@ export function HistoryTable({
                       )
                     }}
                     formatter={(value: number | string, name: string) => [
-                      `${typeof value === 'number' ? value.toFixed(2) : value}${name === 'temperature' ? '°C' : ' kPa'}`,
-                      name === 'temperature' ? 'Temperatura' : 'Pressao',
+                      `${typeof value === 'number' ? value.toFixed(2) : value}${instrumentUnit[name === 'temperature' ? 'TEMPERATURE' : 'PRESSURE'].suffix}`,
+                      name === 'temperature' ? 'Temperatura' : 'Pressão',
                     ]}
                   />
 
@@ -1626,7 +1620,7 @@ export function HistoryTable({
                       strokeWidth={2}
                       strokeDasharray="5 5"
                       label={{
-                        value: `Limite: ${chartConfig.limitValue}${primaryMetricUnit}`,
+                        value: `Limite: ${chartConfig.limitValue}${instrumentUnit[instrumentType].suffix}`,
                         position: 'insideTopRight',
                       }}
                     />

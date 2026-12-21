@@ -46,8 +46,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useControlledForm } from '@/hooks/use-controlled-form'
 import { getInstrumentsByOrganization } from '@/http/instruments/get-instruments-by-organization'
 import { updateInstruments } from '@/http/instruments/update-instruments'
+import { chamberSchema } from '@/lib/settings-schemas'
+import { instrumentUnit } from '@/utils/instrument-unit'
 
 type Instrument = {
   id: string
@@ -57,6 +60,7 @@ type Instrument = {
   orderDisplay: number
   maxValue: number
   minValue: number
+  limitsReviewed?: boolean
   isActive: boolean
   type: 'TEMPERATURE' | 'PRESSURE'
   idSitrad: number | null
@@ -70,6 +74,7 @@ type InstrumentsMapped = {
   typeKey: 'TEMPERATURE' | 'PRESSURE'
   maxValue: number
   minValue: number
+  limitsReviewed?: boolean
   active: boolean
   status: 'online' | 'offline'
   orderDisplay: number
@@ -138,6 +143,8 @@ const instrumentsMapped = (instruments: Instrument[]): InstrumentsMapped[] =>
       typeKey: instrument.type,
       minValue,
       maxValue,
+      limitsReviewed:
+        instrument.limitsReviewed ?? !(minValue === -100 && maxValue === 100),
       active: instrument.isActive,
       status: instrument.isActive ? 'online' : 'offline',
       orderDisplay: instrument.orderDisplay,
@@ -261,10 +268,22 @@ export function ChamberSettings({
     [instruments],
   )
 
-  const hasRealChanges = () => {
-    if (originalInstruments.length === 0) return false
-    return JSON.stringify(instruments) !== JSON.stringify(originalInstruments)
-  }
+  const changed = useMemo(() => {
+    const originalById = new Map(
+      originalInstruments.map((item) => [item.id, item]),
+    )
+    return instruments.filter((item) => {
+      const original = originalById.get(item.id)
+      return original && JSON.stringify(item) !== JSON.stringify(original)
+    })
+  }, [instruments, originalInstruments])
+  const invalid = changed.filter((item) => item.minValue >= item.maxValue)
+  const pending = instruments.filter((item) => !item.limitsReviewed)
+  const invalidNumber =
+    editingCell &&
+    ['minValue', 'maxValue'].includes(editingCell.field) &&
+    (!/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(editValue.trim()) ||
+      !Number.isFinite(Number(editValue.replace(',', '.'))))
 
   const handleCellDoubleClick = (
     instruments: InstrumentsMapped,
@@ -278,6 +297,7 @@ export function ChamberSettings({
   }
 
   const handleCellEdit = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (invalidNumber && e.key !== 'Escape') return
     if (e.key === 'Enter') {
       e.preventDefault()
       saveCellEdit()
@@ -314,8 +334,8 @@ export function ChamberSettings({
     let newValue: string | number = editValue
 
     if (['minValue', 'maxValue', 'orderDisplay'].includes(editingCell.field)) {
-      const numValue = Number.parseFloat(editValue)
-      if (isNaN(numValue)) {
+      const numValue = Number(editValue.trim().replace(',', '.'))
+      if (invalidNumber || !editValue.trim() || !Number.isFinite(numValue)) {
         toast.error('Valor inválido')
         return
       }
@@ -345,6 +365,17 @@ export function ChamberSettings({
           }
         }
 
+        if (
+          editingCell.field === 'minValue' ||
+          editingCell.field === 'maxValue'
+        ) {
+          if (instruments[editingCell.field] === newValue) return instruments
+          return {
+            ...instruments,
+            [editingCell.field]: newValue,
+            limitsReviewed: true,
+          }
+        }
         return { ...instruments, [editingCell.field]: newValue }
       }),
     )
@@ -541,7 +572,7 @@ export function ChamberSettings({
     setShowNameSortAlert(false)
   }
 
-  const { mutateAsync: updateInstrumentsMutation, isPending: isSaving } =
+  const { mutate: updateInstrumentsMutation, isPending: isSaving } =
     useMutation({
       mutationFn: async () => {
         if (!organizationSlug) {
@@ -551,9 +582,10 @@ export function ChamberSettings({
 
         await updateInstruments({
           org: organizationSlug,
-          instruments: instruments.map((instrument) => ({
+          instruments: changed.map((instrument) => ({
             id: instrument.id,
-            name: instrument.name,
+            name: instrument.name.trim(),
+            limitsReviewed: instrument.limitsReviewed,
             model: instrument.model,
             orderDisplay: instrument.orderDisplay,
             maxValue: instrument.maxValue,
@@ -565,7 +597,8 @@ export function ChamberSettings({
         })
       },
       onSuccess: async () => {
-        setOriginalInstruments(JSON.parse(JSON.stringify(instruments)))
+        setOriginalInstruments(instruments)
+        queryClient.setQueryData(['instruments', organizationSlug], instruments)
         await queryClient.invalidateQueries({
           queryKey: ['instruments', organizationSlug],
         })
@@ -576,9 +609,12 @@ export function ChamberSettings({
       },
     })
 
-  const saveAllChanges = async () => {
-    await updateInstrumentsMutation()
-  }
+  const saveAllChanges = useControlledForm(chamberSchema, {
+    instruments: changed,
+  })(() => {
+    if (!isSaving && !invalidNumber && organizationSlug)
+      updateInstrumentsMutation()
+  })
 
   const resetChanges = () => {
     setInstruments(JSON.parse(JSON.stringify(originalInstruments)))
@@ -865,7 +901,29 @@ export function ChamberSettings({
         </Button>
       </div>
 
-      {hasRealChanges() && (
+      {pending.length > 0 && (
+        <Alert className="border-amber-300 bg-amber-50 text-amber-950">
+          <AlertCircle />
+          <AlertTitle>Limites a revisar ({pending.length})</AlertTitle>
+          <AlertDescription>
+            Ajuste o mínimo e o máximo ou confirme os valores atuais de cada
+            instrumento. Use °C para temperatura e bar para pressão. Os alertas
+            usam os limites salvos até você salvar as alterações.
+          </AlertDescription>
+        </Alert>
+      )}
+      {invalid.length > 0 && (
+        <p role="alert" className="text-sm text-red-700">
+          O limite mínimo deve ser menor que o máximo. Confira{' '}
+          {invalid.map((item) => item.name).join(', ')}.
+        </p>
+      )}
+      {invalidNumber && (
+        <p role="alert" id="limit-error" className="text-sm text-red-700">
+          Informe um limite numérico válido.
+        </p>
+      )}
+      {changed.length > 0 && (
         <div className="flex items-center justify-between rounded-lg border border-yellow-200 bg-yellow-50 p-4">
           <div className="flex items-center gap-2">
             <AlertCircle className="h-5 w-5 text-yellow-600" />
@@ -878,7 +936,16 @@ export function ChamberSettings({
               <RotateCcw className="mr-2 h-4 w-4" />
               Descartar
             </Button>
-            <Button size="sm" onClick={saveAllChanges} disabled={isSaving}>
+            <Button
+              size="sm"
+              onClick={saveAllChanges}
+              disabled={
+                isSaving ||
+                !organizationSlug ||
+                invalid.length > 0 ||
+                Boolean(invalidNumber)
+              }
+            >
               <Save className="mr-2 h-4 w-4" />
               {isSaving ? 'Salvando...' : 'Salvar Tudo'}
             </Button>
@@ -933,8 +1000,8 @@ export function ChamberSettings({
               </TableHead>
               <TableHead>Slug</TableHead>
               <TableHead>Tipo</TableHead>
-              <TableHead>Min (°C)</TableHead>
-              <TableHead>Max (°C)</TableHead>
+              <TableHead>Mínimo</TableHead>
+              <TableHead>Máximo</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Ativo</TableHead>
               <TableHead>Ações</TableHead>
@@ -1000,6 +1067,37 @@ export function ChamberSettings({
                       </div>
                     )}
                   </div>
+                  {!instruments.limitsReviewed && (
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        variant="outline"
+                        className="border-amber-300 text-amber-900"
+                      >
+                        Revisar limites
+                      </Badge>
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        aria-label={'Confirmar limites de ' + instruments.name}
+                        disabled={
+                          isSaving ||
+                          instruments.minValue >= instruments.maxValue
+                        }
+                        onClick={() =>
+                          setInstruments((current) =>
+                            current.map((item) =>
+                              item.id === instruments.id
+                                ? { ...item, limitsReviewed: true }
+                                : item,
+                            ),
+                          )
+                        }
+                      >
+                        Confirmar
+                      </Button>
+                    </div>
+                  )}
                 </TableCell>
 
                 <TableCell className="min-w-[140px]">
@@ -1025,6 +1123,7 @@ export function ChamberSettings({
                               ? {
                                   ...item,
                                   typeKey: value,
+                                  limitsReviewed: false,
                                   type: instrumentType[value],
                                 }
                               : item,
@@ -1044,66 +1143,57 @@ export function ChamberSettings({
                   </div>
                 </TableCell>
 
-                <TableCell className="w-20">
-                  <div className="relative h-8">
-                    {editingCell?.id === instruments.id &&
-                    editingCell?.field === 'minValue' ? (
-                      <Input
-                        value={editValue}
-                        onChange={(e) => setEditValue(e.target.value)}
-                        onKeyDown={handleCellEdit}
-                        onBlur={saveCellEdit}
-                        onFocus={(e) => e.target.select()}
-                        type="number"
-                        className="absolute inset-0 z-50 h-8 border-2 border-blue-500 bg-white text-center text-sm shadow-lg"
-                        autoFocus
-                      />
-                    ) : (
-                      <div
-                        className="group flex h-8 cursor-pointer items-center justify-center rounded px-2 transition-colors hover:bg-blue-50"
-                        onDoubleClick={() =>
-                          handleCellDoubleClick(instruments, 'minValue')
-                        }
-                      >
-                        <span className="font-mono text-sm">
-                          {instruments.minValue.toFixed(1)}
-                        </span>
-                        <Edit className="ml-1 h-3 w-3 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100" />
-                      </div>
-                    )}
-                  </div>
-                </TableCell>
-
-                <TableCell className="w-20">
-                  <div className="relative h-8">
-                    {editingCell?.id === instruments.id &&
-                    editingCell?.field === 'maxValue' ? (
-                      <Input
-                        value={editValue}
-                        onChange={(e) => setEditValue(e.target.value)}
-                        onKeyDown={handleCellEdit}
-                        onBlur={saveCellEdit}
-                        onFocus={(e) => e.target.select()}
-                        type="number"
-                        className="absolute inset-0 z-50 h-8 border-2 border-blue-500 bg-white text-center text-sm shadow-lg"
-                        autoFocus
-                      />
-                    ) : (
-                      <div
-                        className="group flex h-8 cursor-pointer items-center justify-center rounded px-2 transition-colors hover:bg-blue-50"
-                        onDoubleClick={() =>
-                          handleCellDoubleClick(instruments, 'maxValue')
-                        }
-                      >
-                        <span className="font-mono text-sm">
-                          {instruments.maxValue.toFixed(1)}
-                        </span>
-                        <Edit className="ml-1 h-3 w-3 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100" />
-                      </div>
-                    )}
-                  </div>
-                </TableCell>
-
+                {(['minValue', 'maxValue'] as const).map((field) => {
+                  const label = field === 'minValue' ? 'Mínimo' : 'Máximo'
+                  const unit = ` ${instrumentUnit[instruments.typeKey].symbol}`
+                  const invalidRange =
+                    instruments.minValue >= instruments.maxValue
+                  return (
+                    <TableCell key={field}>
+                      {editingCell?.id === instruments.id &&
+                      editingCell.field === field ? (
+                        <Input
+                          aria-label={label + ' de ' + instruments.name}
+                          aria-invalid={Boolean(invalidNumber) || invalidRange}
+                          aria-describedby={
+                            invalidNumber ? 'limit-error' : undefined
+                          }
+                          value={editValue}
+                          onChange={(e) => setEditValue(e.target.value)}
+                          onKeyDown={handleCellEdit}
+                          onBlur={saveCellEdit}
+                          onFocus={(e) => e.target.select()}
+                          inputMode="decimal"
+                          className="h-8 w-28 text-center"
+                          autoFocus
+                        />
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={isSaving}
+                          aria-label={
+                            'Editar ' +
+                            label.toLowerCase() +
+                            ' de ' +
+                            instruments.name
+                          }
+                          className={
+                            invalidRange ? 'text-red-700' : 'font-mono'
+                          }
+                          onClick={() =>
+                            handleCellDoubleClick(instruments, field)
+                          }
+                        >
+                          {String(instruments[field]).replace('.', ',')}
+                          {unit}
+                          <Edit className="size-3" aria-hidden />
+                        </Button>
+                      )}
+                    </TableCell>
+                  )
+                })}
                 <TableCell className="w-[100px]">
                   {getStatusBadge(instruments.status)}
                 </TableCell>

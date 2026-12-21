@@ -10,6 +10,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
+import { useControlledForm } from '@/hooks/use-controlled-form'
+import { instrumentSchema } from '@/lib/settings-schemas'
+import { instrumentUnit } from '@/utils/instrument-unit'
 
 const DIFFERENTIAL_MIN = 0.5
 const DIFFERENTIAL_MAX = 3
@@ -21,6 +24,7 @@ function clampValue(value: number, min: number, max: number) {
 
 interface InstrumentControlsProps {
   id: string
+  instrumentType: keyof typeof instrumentUnit
   minValue: number
   maxValue: number
   setpoint: number
@@ -38,6 +42,7 @@ interface InstrumentControlsProps {
 
 export function InstrumentControls({
   id,
+  instrumentType,
   minValue,
   maxValue,
   setpoint,
@@ -49,6 +54,7 @@ export function InstrumentControls({
   onToggleFan,
   onSaveSettings,
 }: InstrumentControlsProps) {
+  const unit = instrumentUnit[instrumentType].suffix
   const [localSetpoint, setLocalSetpoint] = useState(setpoint)
   const [localDifferential, setLocalDifferential] = useState(differential)
   const [changed, setChanged] = useState(false)
@@ -102,14 +108,14 @@ export function InstrumentControls({
     }
   }
 
-  const handleSave = async () => {
+  const handleSave = useControlledForm(
+    instrumentSchema(minValue, maxValue, DIFFERENTIAL_MIN, DIFFERENTIAL_MAX),
+    { setpoint: localSetpoint, differential: localDifferential },
+  )(async (values) => {
     setLoading(true)
 
     try {
-      await onSaveSettings({
-        setpoint: localSetpoint,
-        differential: localDifferential,
-      })
+      await onSaveSettings(values)
       toast.success('Comandos de setpoint e diferencial enviados')
       setChanged(false)
     } catch {
@@ -117,7 +123,7 @@ export function InstrumentControls({
     } finally {
       setLoading(false)
     }
-  }
+  })
 
   const handleReset = () => {
     setLocalSetpoint(setpoint)
@@ -195,7 +201,8 @@ export function InstrumentControls({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <Label htmlFor="setpoint" className="text-base font-medium">
-              Setpoint: {localSetpoint}°C
+              Setpoint: {localSetpoint}
+              {unit}
             </Label>
             <div className="w-16">
               <Input
@@ -226,14 +233,17 @@ export function InstrumentControls({
             className="py-4"
           />
           <p className="text-muted-foreground text-xs">
-            Temperatura alvo para a câmara fria
+            {instrumentType === 'PRESSURE'
+              ? 'Pressão desejada'
+              : 'Temperatura alvo para a câmara fria'}
           </p>
         </div>
 
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <Label htmlFor="differential" className="text-base font-medium">
-              Diferencial: {localDifferential}°C
+              Diferencial: {localDifferential}
+              {unit}
             </Label>
             <div className="w-16">
               <Input
@@ -274,9 +284,13 @@ export function InstrumentControls({
       <div className="rounded-md bg-blue-50 p-3">
         <h4 className="mb-1 font-medium text-blue-700">Faixa de Operação</h4>
         <div className="flex justify-between text-sm">
-          <span>Liga: {(localSetpoint + localDifferential).toFixed(1)}°C</span>
           <span>
-            Desliga: {(localSetpoint - localDifferential).toFixed(1)}°C
+            Liga: {(localSetpoint + localDifferential).toFixed(1)}
+            {unit}
+          </span>
+          <span>
+            Desliga: {(localSetpoint - localDifferential).toFixed(1)}
+            {unit}
           </span>
         </div>
         <div className="relative mt-2 h-2 rounded-full bg-blue-100">
@@ -289,8 +303,14 @@ export function InstrumentControls({
           />
         </div>
         <div className="text-muted-foreground mt-1 flex justify-between text-xs">
-          <span>{minValue}°C</span>
-          <span>{maxValue}°C</span>
+          <span>
+            {minValue}
+            {unit}
+          </span>
+          <span>
+            {maxValue}
+            {unit}
+          </span>
         </div>
       </div>
 

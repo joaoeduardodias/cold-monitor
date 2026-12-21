@@ -12,10 +12,9 @@ import { useDashboardWs } from '@/hooks/use-dashboard-ws'
 import { getInstrumentsByOrganization } from '@/http/instruments/get-instruments-by-organization'
 import { getNotificationSettings } from '@/http/notifications/get-notification-settings'
 import { mapOperationalStatus } from '@/utils/get-operational-status-badge'
+import { readingStatus } from '@/utils/reading-status'
 
 const COMMUNICATION_TIMEOUT_MS = 10_000
-const WARNING_THRESHOLD = 0.3
-const CRITICAL_THRESHOLD = 0.1
 
 function toNumberOrNull(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -23,43 +22,6 @@ function toNumberOrNull(value: unknown): number | null {
   }
 
   return value
-}
-
-function getStatusByValue(
-  value: number,
-  minValue: number,
-  maxValue: number,
-): InstrumentStatus {
-  if (
-    !Number.isFinite(minValue) ||
-    !Number.isFinite(maxValue) ||
-    minValue === maxValue
-  ) {
-    return 'normal'
-  }
-
-  const lowerBound = Math.min(minValue, maxValue)
-  const upperBound = Math.max(minValue, maxValue)
-
-  if (value <= lowerBound || value >= upperBound) {
-    return 'critical'
-  }
-
-  const range = upperBound - lowerBound
-  const distanceToLower = value - lowerBound
-  const distanceToUpper = upperBound - value
-  const nearestBoundaryDistance = Math.min(distanceToLower, distanceToUpper)
-  const boundaryDistanceRatio = nearestBoundaryDistance / range
-
-  if (boundaryDistanceRatio <= CRITICAL_THRESHOLD) {
-    return 'critical'
-  }
-
-  if (boundaryDistanceRatio <= WARNING_THRESHOLD) {
-    return 'warning'
-  }
-
-  return 'normal'
 }
 
 type UseInstrumentGridParams = {
@@ -76,6 +38,7 @@ function createInitialInstrument(
     slug: string
     model: number
     type: 'TEMPERATURE' | 'PRESSURE'
+    limitsReviewed?: boolean
     minValue: number
     maxValue: number
   },
@@ -88,6 +51,7 @@ function createInitialInstrument(
     model: instrument.model,
     type: instrument.type,
     organizationId,
+    limitsReviewed: instrument.limitsReviewed,
     min: instrument.minValue,
     max: instrument.maxValue,
     value: null,
@@ -170,7 +134,15 @@ export function useInstrumentGrid({
             const initial = byId.get(live.id)
             byId.set(
               live.id,
-              initial ? { ...live, min: initial.min, max: initial.max } : live,
+              initial
+                ? {
+                    ...live,
+                    limitsReviewed:
+                      live.limitsReviewed ?? initial.limitsReviewed,
+                    min: live.min < live.max ? live.min : initial.min,
+                    max: live.min < live.max ? live.max : initial.max,
+                  }
+                : live,
             )
           }
           return [...byId.values()]
@@ -291,8 +263,8 @@ export function useInstrumentGrid({
         for (const reading of message.payload) {
           const previous = byId.get(reading.instrumentId)
           const nextValue = toNumberOrNull(reading.value)
-          const min = previous?.min ?? 0
-          const max = previous?.max ?? 0
+          const min = toNumberOrNull(reading.minValue) ?? previous?.min ?? 0
+          const max = toNumberOrNull(reading.maxValue) ?? previous?.max ?? 0
           byId.set(reading.instrumentId, {
             id: reading.instrumentId,
             idSitrad: reading.idSitrad,
@@ -301,13 +273,14 @@ export function useInstrumentGrid({
             model: reading.model,
             type: reading.type,
             organizationId: reading.organizationId,
+            limitsReviewed: reading.limitsReviewed ?? previous?.limitsReviewed,
             min,
             max,
             value: nextValue,
             status:
               nextValue === null
                 ? 'normal'
-                : getStatusByValue(nextValue, min, max),
+                : readingStatus(nextValue, min, max),
             operationalStatus: mapOperationalStatus(reading.status),
             error: reading.error,
             isSensorError: reading.isSensorError,
@@ -340,6 +313,8 @@ export function useInstrumentGrid({
 
           return {
             ...instrument,
+            limitsReviewed:
+              message.payload.limitsReviewed ?? instrument.limitsReviewed,
             min: nextMin,
             max: nextMax,
             value: nextValue,
@@ -351,7 +326,7 @@ export function useInstrumentGrid({
             operationalStatus: mapOperationalStatus(message.payload.status),
             status:
               nextValue !== null
-                ? getStatusByValue(nextValue, nextMin, nextMax)
+                ? readingStatus(nextValue, nextMin, nextMax)
                 : instrument.status,
             error: false,
             isSensorError: message.payload.isSensorError,
@@ -378,7 +353,26 @@ export function useInstrumentGrid({
 
   const { connected } = useDashboardWs({
     organizationId,
-    onMessage: handleDashboardMessage,
+    onMessage(message) {
+      if (message.type === 'COLLECTOR_OFFLINE') {
+        if (
+          message.payload?.organizationId !== organizationId ||
+          typeof message.payload.organizationName !== 'string'
+        )
+          return
+        const body = `O coletor de ${message.payload.organizationName} está offline. Verifique o computador da unidade e a conexão com a internet.`
+        toast.error(body)
+        if ('Notification' in window && Notification.permission === 'granted') {
+          const notification = new Notification('Coletor offline', {
+            body,
+            tag: 'collector-offline-' + organizationId,
+          })
+          notification.onclick = () => window.focus()
+        }
+        return
+      }
+      handleDashboardMessage(message)
+    },
   })
 
   useEffect(() => {

@@ -17,9 +17,11 @@ import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { useControlledForm } from '@/hooks/use-controlled-form'
 import { getNotificationSettings } from '@/http/notifications/get-notification-settings'
 import { testNotificationEmail } from '@/http/notifications/test-notification-email'
 import { updateNotificationSettings } from '@/http/notifications/update-notification-settings'
+import { notificationSchema, parseRecipients } from '@/lib/settings-schemas'
 
 type NotificationSettingsState = {
   emailEnabled: boolean
@@ -71,16 +73,6 @@ export function NotificationSettings({
 
   const [loading, setLoading] = useState(false)
   const [testingEmail, setTestingEmail] = useState(false)
-
-  const parseRecipientEmails = (value: string) => {
-    return value
-      .split(/[\n,;]+/g)
-      .map((email) => email.trim().toLowerCase())
-      .filter(Boolean)
-  }
-
-  const isValidEmail = (value: string) =>
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 
   useEffect(() => {
     let cancelled = false
@@ -147,69 +139,44 @@ export function NotificationSettings({
     }))
   }
 
-  const validateBeforeSave = () => {
-    if (settings.emailEnabled) {
-      const recipients = parseRecipientEmails(settings.emailRecipients)
-      if (recipients.length === 0) {
-        toast.error('Cadastre pelo menos um e-mail destinatário.')
-        return false
-      }
-      if (recipients.some((email) => !isValidEmail(email))) {
-        toast.error('Existe e-mail destinatário inválido na lista.')
-        return false
-      }
-    }
+  const submitSettings = useControlledForm(notificationSchema, settings)
 
-    return true
-  }
-
-  const handleSave = async () => {
-    if (!validateBeforeSave()) return
-
+  const handleSave = submitSettings(async (values) => {
     setLoading(true)
     try {
       if (organizationSlug) {
         await updateNotificationSettings({
           org: organizationSlug,
-          emailEnabled: settings.emailEnabled,
-          emailRecipients: parseRecipientEmails(settings.emailRecipients),
-          pushEnabled: settings.pushEnabled,
-          criticalAlerts: settings.criticalAlerts,
-          warningAlerts: settings.warningAlerts,
-          emailTemplate: settings.emailTemplate,
+          emailEnabled: values.emailEnabled,
+          emailRecipients: parseRecipients(values.emailRecipients),
+          pushEnabled: values.pushEnabled,
+          criticalAlerts: values.criticalAlerts,
+          warningAlerts: values.warningAlerts,
+          emailTemplate: values.emailTemplate,
         })
       }
 
-      localStorage.setItem(storageKey, JSON.stringify(settings))
-      setSavedSettings(settings)
+      localStorage.setItem(storageKey, JSON.stringify(values))
+      setSavedSettings(values)
       toast.success('Configurações de notificação salvas!')
     } catch {
       toast.error('Não foi possível salvar as configurações.')
     } finally {
       setLoading(false)
     }
-  }
+  })
 
-  const handleTestEmail = async () => {
+  const handleTestEmail = submitSettings(async (values) => {
     if (!organizationSlug) {
       toast.error('Organização não identificada para teste de e-mail.')
       return
     }
-    if (!settings.emailEnabled) {
+    if (!values.emailEnabled) {
       toast.error('Habilite o envio de e-mail para testar.')
       return
     }
 
-    const recipients = parseRecipientEmails(settings.emailRecipients)
-    if (recipients.length === 0) {
-      toast.error('Cadastre pelo menos um e-mail destinatário para testar.')
-      return
-    }
-    if (recipients.some((email) => !isValidEmail(email))) {
-      toast.error('Existe e-mail destinatário inválido na lista.')
-      return
-    }
-
+    const recipients = parseRecipients(values.emailRecipients)
     setTestingEmail(true)
     try {
       await testNotificationEmail({
@@ -222,7 +189,7 @@ export function NotificationSettings({
     } finally {
       setTestingEmail(false)
     }
-  }
+  })
 
   return (
     <div className="space-y-6">
@@ -319,7 +286,8 @@ export function NotificationSettings({
             <div className="space-y-0.5">
               <Label>Alertas Críticos</Label>
               <p className="text-muted-foreground text-sm">
-                Temperaturas fora dos limites críticos
+                Valores fora dos limites críticos ou coletor sem comunicação por
+                pelo menos um minuto.
               </p>
             </div>
             <Switch

@@ -9,6 +9,7 @@ interface UpdateInstrumentsRequest {
     orderDisplay: number
     maxValue: number
     minValue: number
+    limitsReviewed?: boolean
     isActive: boolean
     type: 'TEMPERATURE' | 'PRESSURE'
     idSitrad: number | null

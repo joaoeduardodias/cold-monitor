@@ -17,6 +17,9 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { useControlledForm } from '@/hooks/use-controlled-form'
+import { generalSchema } from '@/lib/settings-schemas'
+import { instrumentUnit } from '@/utils/instrument-unit'
 
 export function GeneralSettings() {
   const [settings, setSettings] = useState({
@@ -28,7 +31,7 @@ export function GeneralSettings() {
     language: 'pt-BR',
     currency: 'BRL',
     temperatureUnit: 'celsius',
-    pressureUnit: 'kPa',
+    pressureUnit: instrumentUnit.PRESSURE.symbol,
     autoRefresh: true,
     refreshInterval: '30',
     maintenanceMode: false,
@@ -43,7 +46,10 @@ export function GeneralSettings() {
     }))
   }
 
-  const handleSave = async () => {
+  const handleSave = useControlledForm(
+    generalSchema,
+    settings,
+  )(async () => {
     setLoading(true)
 
     // Simular salvamento
@@ -51,7 +57,7 @@ export function GeneralSettings() {
 
     toast.success('Configurações salvas com sucesso!')
     setLoading(false)
-  }
+  })
 
   return (
     <div className="space-y-6">

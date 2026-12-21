@@ -42,7 +42,10 @@ export function InstrumentGridContent({
   return (
     <div className="space-y-4">
       {hasCommunicationFailures && (
-        <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
           Falha de comunicação com o Coletor. Os instrumentos estão sem leitura
           em tempo real.
         </div>

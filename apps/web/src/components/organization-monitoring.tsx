@@ -169,6 +169,19 @@ export function OrganizationMonitoring({
   return (
     <div className="flex gap-6">
       <div className="flex-1" data-tour="gauges">
+        {canManageOrganization &&
+          instruments.some((item) => item.limitsReviewed === false) && (
+            <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+              Há instrumentos com limites pendentes de revisão. Os alertas
+              continuam usando os valores atuais.{' '}
+              <Link
+                className="font-medium underline"
+                href={`/org/${organizationSlug}/settings?tab=instruments`}
+              >
+                Revisar limites
+              </Link>
+            </div>
+          )}
         <InstrumentGridContent
           instruments={instruments}
           loading={loading}

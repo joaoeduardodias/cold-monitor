@@ -6,8 +6,7 @@ se perderem.
 
 ## 1. `infoAlerts` — campo sem efeito
 
-`NotificationSettings.infoAlerts` (Prisma) existe e é editável na UI, mas **não
-dispara nada**: `evaluateAlertLevel` (`apps/api/src/utils/notifications/evaluate-alert-level.ts`)
+`NotificationSettings.infoAlerts` (Prisma) existe apenas no banco. A função `evaluateAlertLevel` (`apps/api/src/utils/notifications/evaluate-alert-level.ts`)
 só produz três níveis — `normal`, `warning`, `critical`. Não há um nível "info".
 
 Opções:
@@ -16,20 +15,18 @@ Opções:
 - **Implementar um nível `info`**: definir um terceiro threshold (ex.: uma margem
   externa maior que a de `warning`) e ligar `infoAlerts` a ele em `agentWs`.
 
-Enquanto não decidido, o toggle na UI não tem efeito funcional.
+## 2. Faixas de temperatura e pressão
 
-## 2. Thresholds default `-100 / 100`
+Instrumentos descobertos pelo coletor usam a faixa provisória de -100 a 100.
+A coleta e os alertas continuam ativos, mas essa faixa ampla pode deixar de
+sinalizar desvios importantes. Em **Configurações → Instrumentos**, revise os
+limites de cada instrumento e salve as alterações.
+A interface exibe pressão em bar sem converter os valores. Confirme essa unidade
+no Sitrad antes de informar os valores.
 
-`Instrument.minValue = -100` e `Instrument.maxValue = 100` (defaults no schema).
-Com essa faixa (200), a margem de warning é 20 e o crítico só a ±100 — na prática
-instrumentos recém-criados **quase nunca alertam** até alguém configurar limites
-reais.
-
-Opções:
-
-- Trocar os defaults por uma faixa realista por tipo (`TEMPERATURE` vs `PRESSURE`).
-- Exigir configuração de limites no fluxo de criação do instrumento (bloquear
-  defaults implícitos).
+A migração preserva as faixas personalizadas válidas. A troca de identificador
+do sensor ou de tipo pelo coletor solicita nova revisão e mantém os números.
+Ainda falta definir se há faixas iniciais adequadas para cada aplicação.
 
 ---
 

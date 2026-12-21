@@ -32,6 +32,8 @@ import {
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
+import { useControlledForm } from '@/hooks/use-controlled-form'
+import { databaseSchema } from '@/lib/settings-schemas'
 
 export function DatabaseSettings() {
   const [settings, setSettings] = useState({
@@ -64,7 +66,10 @@ export function DatabaseSettings() {
     }))
   }
 
-  const handleSave = async () => {
+  const handleSave = useControlledForm(
+    databaseSchema,
+    settings,
+  )(async () => {
     setLoading(true)
 
     // Simular salvamento
@@ -72,7 +77,7 @@ export function DatabaseSettings() {
 
     toast.success('Configurações de dados salvas!')
     setLoading(false)
-  }
+  })
 
   const createBackup = async () => {
     toast.info('Iniciando backup manual...')

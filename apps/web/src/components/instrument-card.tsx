@@ -2,6 +2,7 @@ import { AlertTriangle } from 'lucide-react'
 import Link from 'next/link'
 
 import { getOperationalStatusBadge } from '@/utils/get-operational-status-badge'
+import { instrumentUnit } from '@/utils/instrument-unit'
 
 import { Gauge } from './gauge'
 import type { Instrument, InstrumentStatus } from './instrument-grid.types'
@@ -34,8 +35,7 @@ export function InstrumentCard({
   communicationFailure,
   orgSlug,
 }: InstrumentCardProps) {
-  const isTemperature = instrument.type === 'TEMPERATURE'
-  const unit = isTemperature ? '°C' : ' Bar'
+  const unit = instrumentUnit[instrument.type].suffix
   const hasInstrumentError = instrument.error || instrument.isSensorError
   const isFailureState = communicationFailure || hasInstrumentError
   const failureMessage = instrument.isSensorError
@@ -64,6 +64,14 @@ export function InstrumentCard({
                 {instrument.name}
               </CardTitle>
             </div>
+            {instrument.limitsReviewed === false && (
+              <Badge
+                variant="outline"
+                className="border-amber-300 bg-amber-50 text-amber-900"
+              >
+                Revisar limites
+              </Badge>
+            )}
             <div className="flex w-full items-center justify-between gap-1">
               {isFailureState ? (
                 <Badge className="bg-red-700 text-white hover:bg-red-700">

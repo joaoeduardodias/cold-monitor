@@ -137,3 +137,133 @@ it('waits for readings or failures after the socket authenticates', async () => 
   act(() => mockReceive({ type: 'INSTRUMENT_FAILURES', payload: [probe] }))
   expect(screen.getByText('Offline')).toBeVisible()
 })
+
+it('announces a communication outage on initial load and clears it after a live reading', async () => {
+  jest.useFakeTimers()
+  try {
+    jest.mocked(getInstrumentsByOrganization).mockResolvedValue({
+      instruments: [{ ...probe, id: 'one', isActive: true, orderDisplay: 1 }],
+    })
+    await act(async () => {
+      render(grid)
+    })
+    act(() => jest.advanceTimersByTime(11000))
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /Falha de comunicação com o Coletor/,
+    )
+    expect(screen.getByText('Offline')).toBeVisible()
+    act(() => mockReceive({ type: 'INSTRUMENT_VALUES', payload: [healthy] }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(await screen.findByText('0.0')).toBeVisible()
+  } finally {
+    jest.useRealTimers()
+  }
+})
+
+it('notifies about collector outages only for the current organization', async () => {
+  const { toast } = await import('sonner')
+  const notify = jest.spyOn(toast, 'error').mockImplementation(() => 1)
+  try {
+    jest
+      .mocked(getInstrumentsByOrganization)
+      .mockResolvedValue({ instruments: [] })
+    await act(async () => {
+      render(grid)
+    })
+    act(() =>
+      mockReceive({
+        type: 'COLLECTOR_OFFLINE',
+        payload: { organizationId: 'other', organizationName: 'Other' },
+      }),
+    )
+    expect(notify).not.toHaveBeenCalled()
+    act(() =>
+      mockReceive({
+        type: 'COLLECTOR_OFFLINE',
+        payload: { organizationId: 'org', organizationName: 'Pilot' },
+      }),
+    )
+    expect(notify).toHaveBeenCalledWith(
+      expect.stringMatching(/coletor.*Pilot.*offline/i),
+    )
+  } finally {
+    notify.mockRestore()
+  }
+})
+
+it('focuses the dashboard when a browser outage notification is clicked', async () => {
+  const original = Object.getOwnPropertyDescriptor(window, 'Notification')
+  const notification = { onclick: () => {} }
+  const create = Object.assign(
+    jest.fn(() => notification),
+    { permission: 'granted' },
+  )
+  const focus = jest.spyOn(window, 'focus').mockImplementation(() => {})
+  Object.defineProperty(window, 'Notification', {
+    configurable: true,
+    value: create,
+  })
+  try {
+    jest
+      .mocked(getInstrumentsByOrganization)
+      .mockResolvedValue({ instruments: [] })
+    await act(async () => {
+      render(grid)
+    })
+    act(() =>
+      mockReceive({
+        type: 'COLLECTOR_OFFLINE',
+        payload: { organizationId: 'org', organizationName: 'Pilot' },
+      }),
+    )
+    expect(create).toHaveBeenCalledTimes(1)
+    notification.onclick()
+    expect(focus).toHaveBeenCalledTimes(1)
+  } finally {
+    focus.mockRestore()
+    if (original) Object.defineProperty(window, 'Notification', original)
+    else Reflect.deleteProperty(window, 'Notification')
+  }
+})
+
+it('uses live limits immediately, including the API warning margin and exact boundaries', async () => {
+  jest
+    .mocked(getInstrumentsByOrganization)
+    .mockResolvedValue({ instruments: [] })
+  await act(async () => {
+    render(grid)
+  })
+  const sample = {
+    ...healthy,
+    limitsReviewed: false,
+    minValue: -100,
+    maxValue: 100,
+  }
+  act(() => mockReceive({ type: 'INSTRUMENT_VALUES', payload: [sample] }))
+  expect(screen.getByText('Revisar limites')).toBeVisible()
+  expect(screen.getByText('-100°C')).toBeVisible()
+  const configured = { ...healthy, limitsReviewed: true }
+  act(() =>
+    mockReceive({
+      type: 'INSTRUMENT_VALUES',
+      payload: [{ ...configured, value: -8 }],
+    }),
+  )
+  expect(screen.getByText('Atenção')).toBeVisible()
+  expect(screen.queryByText('Revisar limites')).toBeNull()
+  act(() =>
+    mockReceive({
+      type: 'INSTRUMENT_VALUES',
+      payload: [{ ...configured, value: -6 }],
+    }),
+  )
+  expect(screen.queryByText('Atenção')).toBeNull()
+  expect(screen.queryByText('Crítico')).toBeNull()
+  act(() =>
+    mockReceive({
+      type: 'INSTRUMENT_VALUES',
+      payload: [{ ...configured, value: 10 }],
+    }),
+  )
+  expect(screen.getByText('Crítico')).toBeVisible()
+})

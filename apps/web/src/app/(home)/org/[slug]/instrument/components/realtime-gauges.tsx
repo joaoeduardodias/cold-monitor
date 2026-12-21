@@ -17,6 +17,8 @@ import {
   getOperationalStatusBadge,
   mapOperationalStatus,
 } from '@/utils/get-operational-status-badge'
+import { instrumentUnit } from '@/utils/instrument-unit'
+import { readingStatus } from '@/utils/reading-status'
 
 import { InstrumentControls } from './instrument-controls'
 
@@ -134,8 +136,8 @@ export function RealtimeGauges({
   organizationId,
   model,
   instrumentType,
-  minValue,
-  maxValue,
+  minValue: initialMin,
+  maxValue: initialMax,
   initialValue,
   initialLastUpdated,
   initialSetpoint,
@@ -145,6 +147,10 @@ export function RealtimeGauges({
   operationalStatus: initialOperationalStatus,
   canControlInstrument,
 }: RealtimeGaugesProps) {
+  const [{ minValue, maxValue }, setLimits] = useState({
+    minValue: initialMin,
+    maxValue: initialMax,
+  })
   const [data, setData] = useState<RealtimeData>({
     temperature: instrumentType === 'TEMPERATURE' ? initialValue : null,
     pressure: instrumentType === 'PRESSURE' ? initialValue : null,
@@ -209,6 +215,10 @@ export function RealtimeGauges({
           setWsHasData(true)
         }
 
+        const minValue = toNumberOrNull(reading.minValue)
+        const maxValue = toNumberOrNull(reading.maxValue)
+        if (minValue !== null && maxValue !== null)
+          setLimits({ minValue, maxValue })
         const nextValue = toNumberOrNull(reading.value)
         const mappedStatus = mapOperationalStatus(reading.status)
 
@@ -245,6 +255,10 @@ export function RealtimeGauges({
           setWsHasData(true)
         }
 
+        setLimits({
+          minValue: message.payload.minValue,
+          maxValue: message.payload.maxValue,
+        })
         const nextValue = toNumberOrNull(message.payload.value)
         const mappedStatus = mapOperationalStatus(message.payload.status)
 
@@ -343,7 +357,7 @@ export function RealtimeGauges({
 
   const primaryValue =
     instrumentType === 'TEMPERATURE' ? data.temperature : data.pressure
-  const primaryUnit = instrumentType === 'TEMPERATURE' ? '°C' : 'kPa'
+  const primaryUnit = instrumentUnit[instrumentType].suffix
   const hasLiveReading = data.connected && primaryValue !== null
   const displayedOperationalStatus = data.connected
     ? data.operationalStatus
@@ -364,7 +378,8 @@ export function RealtimeGauges({
         color: 'bg-gray-500' as const,
       }
     }
-    if (primaryValue < minValue || primaryValue > maxValue) {
+    const level = readingStatus(primaryValue, minValue, maxValue)
+    if (level === 'critical') {
       return {
         status: 'critical',
         label: 'Crítico',
@@ -372,12 +387,7 @@ export function RealtimeGauges({
       }
     }
 
-    const range = Math.abs(maxValue - minValue)
-    const margin = range * 0.2
-    if (
-      primaryValue <= minValue + margin ||
-      primaryValue >= maxValue - margin
-    ) {
+    if (level === 'warning') {
       return {
         status: 'warning',
         label: 'Atenção',
@@ -484,7 +494,7 @@ export function RealtimeGauges({
                   </p>
                   <p className="text-sm text-red-600">
                     {data.connected
-                      ? `Nenhum valor de ${primaryUnit} disponível no momento.`
+                      ? 'Nenhuma leitura disponível no momento.'
                       : 'Sem comunicação. A última leitura não será exibida.'}
                   </p>
                 </div>
@@ -500,6 +510,7 @@ export function RealtimeGauges({
           <CardContent>
             {canControlInstrument ? (
               <InstrumentControls
+                instrumentType={instrumentType}
                 id={id}
                 minValue={minValue}
                 maxValue={maxValue}

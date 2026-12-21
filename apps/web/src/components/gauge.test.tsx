@@ -46,7 +46,8 @@ describe('Gauge', () => {
       <Gauge value={0} min={0} max={100} status="warning" type="PRESSURE" />,
     )
 
-    expect(screen.getByText('kPa')).toBeInTheDocument()
+    expect(screen.getByText('bar')).toBeInTheDocument()
+    expect(screen.queryByText('kPa')).toBeNull()
   })
 
   it('renders min and max labels when large enough', () => {

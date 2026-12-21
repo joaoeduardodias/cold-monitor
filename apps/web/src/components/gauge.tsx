@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 
+import { instrumentUnit } from '@/utils/instrument-unit'
+
 interface GaugeProps {
   value: number
   min: number
@@ -89,7 +91,7 @@ export function Gauge({
   const maxPt = polarPoint(cx, cy, labelR, START_ANGLE + TOTAL_ARC)
   const labelFontSize = Math.round(size * 0.07)
 
-  const unit = type === 'TEMPERATURE' ? '°C' : 'kPa'
+  const unit = instrumentUnit[type].symbol
   const valueFontSize = Math.round(size * 0.22)
   const unitFontSize = Math.round(size * 0.12)
 

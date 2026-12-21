@@ -19,6 +19,7 @@ export type Instrument = {
   model: number
   type: InstrumentType
   organizationId: string
+  limitsReviewed?: boolean
   min: number
   max: number
   value: number | null
@@ -45,6 +46,9 @@ type InstrumentValuesPayload = {
   isFan: boolean
   error: boolean
   isSensorError: boolean
+  minValue?: number
+  maxValue?: number
+  limitsReviewed?: boolean
   setPoint: number
   differential: number
 }
@@ -60,6 +64,7 @@ type InstrumentUpdatePayload = {
   isFan: boolean
   isSensorError: boolean
   value: number
+  limitsReviewed?: boolean
   editValue: number
   minValue: number
   maxValue: number
@@ -78,9 +83,14 @@ type InstrumentFailure = Pick<
   | 'type'
   | 'organizationId'
   | 'isSensorError'
+  | 'limitsReviewed'
 > & { minValue: number; maxValue: number }
 
 export type DashboardWsMessage =
+  | {
+      type: 'COLLECTOR_OFFLINE'
+      payload: { organizationId: string; organizationName: string }
+    }
   | { type: 'INSTRUMENT_FAILURES'; payload: InstrumentFailure[] }
   | {
       type: 'INSTRUMENT_VALUES'

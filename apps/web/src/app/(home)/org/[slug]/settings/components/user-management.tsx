@@ -72,6 +72,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { useControlledForm } from '@/hooks/use-controlled-form'
 import { createInvite } from '@/http/invites/create-invite'
 import { getInvites } from '@/http/invites/get-invites'
 import { revokeInvite } from '@/http/invites/revoke-invite'
@@ -79,6 +80,12 @@ import { getMembers } from '@/http/members/get-members'
 import { removeMember } from '@/http/members/remove-member'
 import { toggleStatusMember } from '@/http/members/toggle-status-member'
 import { updateMember } from '@/http/members/update-member'
+import {
+  inviteSchema,
+  memberSchema,
+  parseRecipients,
+  userSchema,
+} from '@/lib/settings-schemas'
 
 type Member = {
   id: string
@@ -186,16 +193,14 @@ export function UserManagement({ organizationSlug }: UserManagementProps) {
     message: '',
   })
 
-  const handleAddUser = () => {
-    if (!newUser.name || !newUser.email) {
-      toast.error('Preencha todos os campos')
-      return
-    }
-
+  const handleAddUser = useControlledForm(
+    userSchema,
+    newUser,
+  )(() => {
     toast.info('A criação de usuários reais ainda não está habilitada.')
     setNewUser({ name: '', email: '', role: 'viewer' })
     setIsDialogOpen(false)
-  }
+  })
 
   const { mutateAsync: removeMemberMutation } = useMutation({
     mutationFn: async (memberId: string) => {
@@ -291,11 +296,13 @@ export function UserManagement({ organizationSlug }: UserManagementProps) {
     setIsEditOpen(true)
   }
 
-  const handleUpdateMember = async () => {
+  const handleUpdateMember = useControlledForm(memberSchema, {
+    role: editRole,
+  })(async ({ role }) => {
     if (!editingMember) return
-    await updateMemberMutation({ memberId: editingMember.id, role: editRole })
+    await updateMemberMutation({ memberId: editingMember.id, role })
     setIsEditOpen(false)
-  }
+  })
 
   const getRoleBadge = (role: Role) => {
     switch (role) {
@@ -376,16 +383,11 @@ export function UserManagement({ organizationSlug }: UserManagementProps) {
   )
   const pendingInvites = filteredInvites.filter((i) => i.status === 'pending')
 
-  const handleSendInvites = async () => {
-    const emails = inviteForm.emails
-      .split(/[\n,;]/)
-      .map((e) => e.trim())
-      .filter((e) => e.length > 0 && e.includes('@'))
-
-    if (emails.length === 0) {
-      toast.error('Insira pelo menos um email válido')
-      return
-    }
+  const handleSendInvites = useControlledForm(
+    inviteSchema,
+    inviteForm,
+  )(async (values) => {
+    const emails = parseRecipients(values.emails)
 
     if (!organizationSlug) {
       toast.error('Slug da organização não informado')
@@ -397,7 +399,7 @@ export function UserManagement({ organizationSlug }: UserManagementProps) {
         createInvite({
           org: organizationSlug,
           email,
-          role: roleToApi(inviteForm.role),
+          role: roleToApi(values.role),
         }),
       ),
     )
@@ -419,7 +421,7 @@ export function UserManagement({ organizationSlug }: UserManagementProps) {
     if (errorCount > 0) {
       toast.error(`${errorCount} convite(s) não puderam ser enviados`)
     }
-  }
+  })
 
   const resendInvite = async (invite: Invite) => {
     if (!organizationSlug) {
