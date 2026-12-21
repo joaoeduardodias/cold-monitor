@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "pnpm env:load next dev --turbo",
+    "dev": "pnpm env:load next dev --webpack",
     "build": "pnpm env:load next build",
     "start": "pnpm env:load next start",
     "test": "jest",

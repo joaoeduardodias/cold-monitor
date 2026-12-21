@@ -24,7 +24,7 @@ export function OrganizationCard({
       >
         <CardContent className="flex items-center gap-3 p-4">
           <Avatar className="h-12 w-12 rounded-xl">
-            <AvatarImage src={avatarUrl || '/placeholder.svg'} />
+            {avatarUrl && <AvatarImage src={avatarUrl} />}
             <AvatarFallback className="rounded-xl bg-blue-600 text-white">
               {getInitials(name)}
             </AvatarFallback>

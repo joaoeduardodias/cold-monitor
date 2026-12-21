@@ -42,6 +42,45 @@ test.describe('authentication', () => {
     expect(session?.path).toBe('/')
     expect(session?.expires).toBeGreaterThan(Date.now() / 1000 + 6 * 86400)
   })
+
+  test('keeps the organization picker stable until a company is selected', async ({
+    page,
+  }) => {
+    const {
+      E2E_EMAIL: email,
+      E2E_PASSWORD: password,
+      E2E_ORG_SLUG: slug,
+    } = process.env
+    if (!email || !password || !slug) {
+      test.skip(true, 'Requires a seeded organization')
+      return
+    }
+
+    await page.goto('/auth/sign-in')
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Senha').fill(password)
+    const unexpectedRequests: string[] = []
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname
+      if (
+        path === '/placeholder.svg' ||
+        (path === '/select-organization' && request.isNavigationRequest())
+      ) {
+        unexpectedRequests.push(path)
+      }
+    })
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+    await page.waitForURL('/select-organization')
+    await expect(
+      page.getByRole('heading', { name: 'Selecione uma empresa' }),
+    ).toBeVisible()
+    const company = page.locator(`main a[href="/org/${slug}"]`)
+    await company.hover()
+    await expect(company).toBeVisible()
+    await company.click()
+    await page.waitForURL((url) => url.pathname === `/org/${slug}`)
+    expect(unexpectedRequests).toEqual([])
+  })
 })
 
 test.describe('native authentication forms', () => {
