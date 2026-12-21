@@ -10,7 +10,11 @@ import type WebSocket from 'ws'
 import { sendEmailWithValidation } from '@/lib/email'
 import { prisma } from '@/lib/prisma'
 import { agentConnectionByOrg } from '@/realtime/agent-connections'
-import { dashboardConnectionsByOrg } from '@/realtime/dashboard-connections'
+import {
+  monitorCollectors,
+  startCollectorHeartbeat,
+} from '@/realtime/collector-monitor'
+import { broadcastToOrg } from '@/realtime/dashboard-connections'
 import {
   evaluateAlertLevel,
   getNearestLimit,
@@ -39,20 +43,10 @@ function normalizeAuthToken(rawToken: string | undefined) {
   return rawToken?.replace(/^Bearer\s+/i, '').trim() ?? ''
 }
 
-function broadcastToOrg(orgId: string, data: unknown) {
-  const conns = dashboardConnectionsByOrg.get(orgId)
-  if (!conns) return
-
-  for (const ws of conns) {
-    if (ws.readyState === ws.OPEN) {
-      ws.send(JSON.stringify(data))
-    }
-  }
-}
-
 const alertStateByInstrument = new Map<string, InstrumentAlertState>()
 
 export async function agentWs(app: FastifyInstance) {
+  monitorCollectors(app)
   app.route({
     method: 'GET',
     url: '/ws/agent',
@@ -69,6 +63,42 @@ export async function agentWs(app: FastifyInstance) {
       let deviceToken = ''
       let expiresAt = 0
       let deviceUserId = ''
+
+      let heartbeatStarted = false
+
+      function activeSession(organizationId: string) {
+        return {
+          token: deviceToken,
+          organizationId,
+          isActive: true,
+          userId: deviceUserId,
+          organization: {
+            members: { some: { userId: deviceUserId, isActive: true } },
+          },
+        }
+      }
+
+      async function recordPresence() {
+        if (
+          !authenticatedOrgId ||
+          Date.now() >= expiresAt ||
+          agentConnectionByOrg.get(authenticatedOrgId) !== conn
+        ) return false
+
+        try {
+          const { count } = await prisma.collectorDevice.updateMany({
+            where: activeSession(authenticatedOrgId),
+            data: { lastSeenAt: new Date(), offlineAlertedAt: null },
+          })
+          return count === 1
+        } catch (error) {
+          console.error('Collector presence update failed', {
+            organizationId: authenticatedOrgId,
+            reason: error instanceof Error ? error.name : 'UnknownError',
+          })
+          return false
+        }
+      }
 
       conn.on('message', async (message: Buffer) => {
         try {
@@ -281,6 +311,15 @@ export async function agentWs(app: FastifyInstance) {
                 organization.id,
                 conn as unknown as WebSocket,
               )
+              if (!(await recordPresence())) {
+                conn.terminate()
+                return
+              }
+              if (conn.readyState !== conn.OPEN) return
+              if (!heartbeatStarted) {
+                startCollectorHeartbeat(conn, recordPresence)
+                heartbeatStarted = true
+              }
               conn.send(
                 JSON.stringify({
                   type: 'AUTH_OK',
@@ -336,15 +375,7 @@ export async function agentWs(app: FastifyInstance) {
             agentConnectionByOrg.get(authenticatedOrgId) !== conn ||
             Date.now() >= expiresAt ||
             !(await prisma.collectorDevice.findFirst({
-              where: {
-                token: deviceToken,
-                organizationId: authenticatedOrgId,
-                isActive: true,
-                userId: deviceUserId,
-                organization: {
-                  members: { some: { userId: deviceUserId, isActive: true } },
-                },
-              },
+              where: activeSession(authenticatedOrgId),
               select: { id: true },
             }))
           ) {
@@ -367,6 +398,7 @@ export async function agentWs(app: FastifyInstance) {
                     ...failure,
                     instrumentId: instrument.id,
                     minValue: instrument.minValue,
+                    limitsReviewed: instrument.limitsReviewed,
                     maxValue: instrument.maxValue,
                   },
                 ]
@@ -471,6 +503,7 @@ export async function agentWs(app: FastifyInstance) {
                     value: r.value,
                     editValue: r.value,
                     minValue: r.minValue,
+                    limitsReviewed: r.limitsReviewed,
                     maxValue: r.maxValue,
                     setpoint: r.setPoint,
                     differential: r.differential,

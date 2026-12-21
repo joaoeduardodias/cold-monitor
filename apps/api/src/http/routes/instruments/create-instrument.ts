@@ -29,6 +29,9 @@ export async function createInstrument(app: FastifyInstance) {
             isActive: z.boolean().nullable(),
             type: z.enum(InstrumentType),
             idSitrad: z.number().nullable(),
+          }).refine(({ minValue, maxValue }) => minValue < maxValue, {
+            path: ['minValue'],
+            message: 'O limite mínimo deve ser menor que o máximo.',
           }),
           params: z.object({
             slug: z.string(),
@@ -64,6 +67,7 @@ export async function createInstrument(app: FastifyInstance) {
             idSitrad,
             organizationId: organization.id,
             isActive: isActive ?? true,
+            limitsReviewed: true,
             maxValue,
             minValue,
             model,

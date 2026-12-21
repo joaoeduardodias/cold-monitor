@@ -114,6 +114,7 @@ model Instrument {
   orderDisplay           Int              @default(autoincrement()) @map("order_display")
   maxValue               Float            @default(100) @map("max_value")
   minValue               Float            @default(-100) @map("min_value")
+  limitsReviewed         Boolean          @default(false) @map("limits_reviewed")
   isActive               Boolean          @default(true) @map("is_active")
   idSitrad               Int?             @map("id_sitrad")
   createdAt              DateTime         @default(now()) @map("created_at")
@@ -185,12 +186,15 @@ model CollectorDevice {
   organizationId String       @map("organization_id")
   userId         String       @map("user_id")
   isActive       Boolean      @default(true) @map("is_active")
+  lastSeenAt     DateTime?    @map("last_seen_at")
+  offlineAlertedAt DateTime?  @map("offline_alerted_at")
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, isActive])
+  @@index([isActive, offlineAlertedAt, lastSeenAt])
   @@index([userId, isActive])
   @@map("collector_devices")
 }

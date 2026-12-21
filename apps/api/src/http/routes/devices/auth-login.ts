@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { randomBytes, randomUUID } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
 import { z } from 'zod'
 
 import { auth } from '@/http/middlewares/auth'
@@ -12,6 +13,41 @@ import { UnauthorizedError } from '../_errors/unauthorized-error'
 
 function generateStopPassword() {
   return randomBytes(12).toString('base64url')
+}
+
+async function provisionCollector(device: {
+  organizationId: string
+  userId: string
+  setupToken: string
+  stopPassword: string
+}) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) await delay(25 * attempt)
+    try {
+      await prisma.$transaction(
+        [
+          prisma.collectorDevice.updateMany({
+            where: { organizationId: device.organizationId, isActive: true },
+            data: { isActive: false },
+          }),
+          prisma.collectorDevice.create({
+            data: { ...device, token: device.setupToken, isActive: true },
+          }),
+        ],
+        { isolationLevel: 'Serializable' },
+      )
+      return true
+    } catch (error) {
+      // P2034 means the entire transaction was rolled back by the database.
+      if (
+        !error ||
+        typeof error !== 'object' ||
+        !('code' in error) ||
+        error.code !== 'P2034'
+      ) throw error
+    }
+  }
+  return false
 }
 
 export async function devicesAuthLoginRoute(app: FastifyInstance) {
@@ -30,6 +66,7 @@ export async function devicesAuthLoginRoute(app: FastifyInstance) {
             organizationId: z.uuid(),
           }),
           response: {
+            409: z.object({ message: z.string() }),
             200: z.object({
               setupToken: z.string(),
               stopPassword: z.string(),
@@ -91,31 +128,17 @@ export async function devicesAuthLoginRoute(app: FastifyInstance) {
           },
         )
 
-        await prisma.$transaction(
-          [
-            prisma.collectorDevice.updateMany({
-              where: {
-                organizationId,
-                isActive: true,
-              },
-              data: {
-                isActive: false,
-              },
-            }),
-
-            prisma.collectorDevice.create({
-              data: {
-                organizationId,
-                userId,
-                token: setupToken,
-                setupToken,
-                stopPassword,
-                isActive: true,
-              },
-            }),
-          ],
-          { isolationLevel: 'Serializable' },
-        )
+        const saved = await provisionCollector({
+          organizationId,
+          userId,
+          setupToken,
+          stopPassword,
+        })
+        if (!saved) {
+          return reply.status(409).send({
+            message: 'Não foi possível gerar o token agora. Tente novamente.',
+          })
+        }
 
         return reply.status(200).send({ setupToken, stopPassword })
       },

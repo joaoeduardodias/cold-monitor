@@ -51,6 +51,7 @@ export type InstrumentMinAggregateOutputType = {
   orderDisplay: number | null
   maxValue: number | null
   minValue: number | null
+  limitsReviewed: boolean | null
   isActive: boolean | null
   idSitrad: number | null
   createdAt: Date | null
@@ -67,6 +68,7 @@ export type InstrumentMaxAggregateOutputType = {
   orderDisplay: number | null
   maxValue: number | null
   minValue: number | null
+  limitsReviewed: boolean | null
   isActive: boolean | null
   idSitrad: number | null
   createdAt: Date | null
@@ -83,6 +85,7 @@ export type InstrumentCountAggregateOutputType = {
   orderDisplay: number
   maxValue: number
   minValue: number
+  limitsReviewed: number
   isActive: number
   idSitrad: number
   createdAt: number
@@ -117,6 +120,7 @@ export type InstrumentMinAggregateInputType = {
   orderDisplay?: true
   maxValue?: true
   minValue?: true
+  limitsReviewed?: true
   isActive?: true
   idSitrad?: true
   createdAt?: true
@@ -133,6 +137,7 @@ export type InstrumentMaxAggregateInputType = {
   orderDisplay?: true
   maxValue?: true
   minValue?: true
+  limitsReviewed?: true
   isActive?: true
   idSitrad?: true
   createdAt?: true
@@ -149,6 +154,7 @@ export type InstrumentCountAggregateInputType = {
   orderDisplay?: true
   maxValue?: true
   minValue?: true
+  limitsReviewed?: true
   isActive?: true
   idSitrad?: true
   createdAt?: true
@@ -252,6 +258,7 @@ export type InstrumentGroupByOutputType = {
   orderDisplay: number
   maxValue: number
   minValue: number
+  limitsReviewed: boolean
   isActive: boolean
   idSitrad: number | null
   createdAt: Date
@@ -291,6 +298,7 @@ export type InstrumentWhereInput = {
   orderDisplay?: Prisma.IntFilter<"Instrument"> | number
   maxValue?: Prisma.FloatFilter<"Instrument"> | number
   minValue?: Prisma.FloatFilter<"Instrument"> | number
+  limitsReviewed?: Prisma.BoolFilter<"Instrument"> | boolean
   isActive?: Prisma.BoolFilter<"Instrument"> | boolean
   idSitrad?: Prisma.IntNullableFilter<"Instrument"> | number | null
   createdAt?: Prisma.DateTimeFilter<"Instrument"> | Date | string
@@ -312,6 +320,7 @@ export type InstrumentOrderByWithRelationInput = {
   orderDisplay?: Prisma.SortOrder
   maxValue?: Prisma.SortOrder
   minValue?: Prisma.SortOrder
+  limitsReviewed?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   idSitrad?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -337,6 +346,7 @@ export type InstrumentWhereUniqueInput = Prisma.AtLeast<{
   orderDisplay?: Prisma.IntFilter<"Instrument"> | number
   maxValue?: Prisma.FloatFilter<"Instrument"> | number
   minValue?: Prisma.FloatFilter<"Instrument"> | number
+  limitsReviewed?: Prisma.BoolFilter<"Instrument"> | boolean
   isActive?: Prisma.BoolFilter<"Instrument"> | boolean
   idSitrad?: Prisma.IntNullableFilter<"Instrument"> | number | null
   createdAt?: Prisma.DateTimeFilter<"Instrument"> | Date | string
@@ -358,6 +368,7 @@ export type InstrumentOrderByWithAggregationInput = {
   orderDisplay?: Prisma.SortOrder
   maxValue?: Prisma.SortOrder
   minValue?: Prisma.SortOrder
+  limitsReviewed?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   idSitrad?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -382,6 +393,7 @@ export type InstrumentScalarWhereWithAggregatesInput = {
   orderDisplay?: Prisma.IntWithAggregatesFilter<"Instrument"> | number
   maxValue?: Prisma.FloatWithAggregatesFilter<"Instrument"> | number
   minValue?: Prisma.FloatWithAggregatesFilter<"Instrument"> | number
+  limitsReviewed?: Prisma.BoolWithAggregatesFilter<"Instrument"> | boolean
   isActive?: Prisma.BoolWithAggregatesFilter<"Instrument"> | boolean
   idSitrad?: Prisma.IntNullableWithAggregatesFilter<"Instrument"> | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Instrument"> | Date | string
@@ -398,6 +410,7 @@ export type InstrumentCreateInput = {
   orderDisplay?: number
   maxValue?: number
   minValue?: number
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: number | null
   createdAt?: Date | string
@@ -418,6 +431,7 @@ export type InstrumentUncheckedCreateInput = {
   orderDisplay?: number
   maxValue?: number
   minValue?: number
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: number | null
   createdAt?: Date | string
@@ -438,6 +452,7 @@ export type InstrumentUpdateInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -458,6 +473,7 @@ export type InstrumentUncheckedUpdateInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -478,6 +494,7 @@ export type InstrumentCreateManyInput = {
   orderDisplay?: number
   maxValue?: number
   minValue?: number
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: number | null
   createdAt?: Date | string
@@ -494,6 +511,7 @@ export type InstrumentUpdateManyMutationInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -509,6 +527,7 @@ export type InstrumentUncheckedUpdateManyInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -540,6 +559,7 @@ export type InstrumentCountOrderByAggregateInput = {
   orderDisplay?: Prisma.SortOrder
   maxValue?: Prisma.SortOrder
   minValue?: Prisma.SortOrder
+  limitsReviewed?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   idSitrad?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -564,6 +584,7 @@ export type InstrumentMaxOrderByAggregateInput = {
   orderDisplay?: Prisma.SortOrder
   maxValue?: Prisma.SortOrder
   minValue?: Prisma.SortOrder
+  limitsReviewed?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   idSitrad?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -580,6 +601,7 @@ export type InstrumentMinOrderByAggregateInput = {
   orderDisplay?: Prisma.SortOrder
   maxValue?: Prisma.SortOrder
   minValue?: Prisma.SortOrder
+  limitsReviewed?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   idSitrad?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -727,6 +749,7 @@ export type InstrumentCreateWithoutOrganizationInput = {
   orderDisplay?: number
   maxValue?: number
   minValue?: number
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: number | null
   createdAt?: Date | string
@@ -746,6 +769,7 @@ export type InstrumentUncheckedCreateWithoutOrganizationInput = {
   orderDisplay?: number
   maxValue?: number
   minValue?: number
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: number | null
   createdAt?: Date | string
@@ -794,6 +818,7 @@ export type InstrumentScalarWhereInput = {
   orderDisplay?: Prisma.IntFilter<"Instrument"> | number
   maxValue?: Prisma.FloatFilter<"Instrument"> | number
   minValue?: Prisma.FloatFilter<"Instrument"> | number
+  limitsReviewed?: Prisma.BoolFilter<"Instrument"> | boolean
   isActive?: Prisma.BoolFilter<"Instrument"> | boolean
   idSitrad?: Prisma.IntNullableFilter<"Instrument"> | number | null
   createdAt?: Prisma.DateTimeFilter<"Instrument"> | Date | string
@@ -810,6 +835,7 @@ export type InstrumentCreateWithoutDataInput = {
   orderDisplay?: number
   maxValue?: number
   minValue?: number
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: number | null
   createdAt?: Date | string
@@ -829,6 +855,7 @@ export type InstrumentUncheckedCreateWithoutDataInput = {
   orderDisplay?: number
   maxValue?: number
   minValue?: number
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: number | null
   createdAt?: Date | string
@@ -864,6 +891,7 @@ export type InstrumentUpdateWithoutDataInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -883,6 +911,7 @@ export type InstrumentUncheckedUpdateWithoutDataInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -902,6 +931,7 @@ export type InstrumentCreateWithoutJoinAsFirstInstrumentInput = {
   orderDisplay?: number
   maxValue?: number
   minValue?: number
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: number | null
   createdAt?: Date | string
@@ -921,6 +951,7 @@ export type InstrumentUncheckedCreateWithoutJoinAsFirstInstrumentInput = {
   orderDisplay?: number
   maxValue?: number
   minValue?: number
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: number | null
   createdAt?: Date | string
@@ -945,6 +976,7 @@ export type InstrumentCreateWithoutJoinAsSecondInstrumentInput = {
   orderDisplay?: number
   maxValue?: number
   minValue?: number
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: number | null
   createdAt?: Date | string
@@ -964,6 +996,7 @@ export type InstrumentUncheckedCreateWithoutJoinAsSecondInstrumentInput = {
   orderDisplay?: number
   maxValue?: number
   minValue?: number
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: number | null
   createdAt?: Date | string
@@ -999,6 +1032,7 @@ export type InstrumentUpdateWithoutJoinAsFirstInstrumentInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1018,6 +1052,7 @@ export type InstrumentUncheckedUpdateWithoutJoinAsFirstInstrumentInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1048,6 +1083,7 @@ export type InstrumentUpdateWithoutJoinAsSecondInstrumentInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1067,6 +1103,7 @@ export type InstrumentUncheckedUpdateWithoutJoinAsSecondInstrumentInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1086,6 +1123,7 @@ export type InstrumentCreateWithoutAlertReadLogsInput = {
   orderDisplay?: number
   maxValue?: number
   minValue?: number
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: number | null
   createdAt?: Date | string
@@ -1105,6 +1143,7 @@ export type InstrumentUncheckedCreateWithoutAlertReadLogsInput = {
   orderDisplay?: number
   maxValue?: number
   minValue?: number
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: number | null
   createdAt?: Date | string
@@ -1140,6 +1179,7 @@ export type InstrumentUpdateWithoutAlertReadLogsInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1159,6 +1199,7 @@ export type InstrumentUncheckedUpdateWithoutAlertReadLogsInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1178,6 +1219,7 @@ export type InstrumentCreateManyOrganizationInput = {
   orderDisplay?: number
   maxValue?: number
   minValue?: number
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: number | null
   createdAt?: Date | string
@@ -1193,6 +1235,7 @@ export type InstrumentUpdateWithoutOrganizationInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1212,6 +1255,7 @@ export type InstrumentUncheckedUpdateWithoutOrganizationInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1231,6 +1275,7 @@ export type InstrumentUncheckedUpdateManyWithoutOrganizationInput = {
   orderDisplay?: Prisma.IntFieldUpdateOperationsInput | number
   maxValue?: Prisma.FloatFieldUpdateOperationsInput | number
   minValue?: Prisma.FloatFieldUpdateOperationsInput | number
+  limitsReviewed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   idSitrad?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1304,6 +1349,7 @@ export type InstrumentSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   orderDisplay?: boolean
   maxValue?: boolean
   minValue?: boolean
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: boolean
   createdAt?: boolean
@@ -1326,6 +1372,7 @@ export type InstrumentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   orderDisplay?: boolean
   maxValue?: boolean
   minValue?: boolean
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: boolean
   createdAt?: boolean
@@ -1343,6 +1390,7 @@ export type InstrumentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   orderDisplay?: boolean
   maxValue?: boolean
   minValue?: boolean
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: boolean
   createdAt?: boolean
@@ -1360,6 +1408,7 @@ export type InstrumentSelectScalar = {
   orderDisplay?: boolean
   maxValue?: boolean
   minValue?: boolean
+  limitsReviewed?: boolean
   isActive?: boolean
   idSitrad?: boolean
   createdAt?: boolean
@@ -1367,7 +1416,7 @@ export type InstrumentSelectScalar = {
   organizationId?: boolean
 }
 
-export type InstrumentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "slug" | "type" | "model" | "orderDisplay" | "maxValue" | "minValue" | "isActive" | "idSitrad" | "createdAt" | "updatedAt" | "organizationId", ExtArgs["result"]["instrument"]>
+export type InstrumentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "slug" | "type" | "model" | "orderDisplay" | "maxValue" | "minValue" | "limitsReviewed" | "isActive" | "idSitrad" | "createdAt" | "updatedAt" | "organizationId", ExtArgs["result"]["instrument"]>
 export type InstrumentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   data?: boolean | Prisma.Instrument$dataArgs<ExtArgs>
@@ -1401,6 +1450,7 @@ export type $InstrumentPayload<ExtArgs extends runtime.Types.Extensions.Internal
     orderDisplay: number
     maxValue: number
     minValue: number
+    limitsReviewed: boolean
     isActive: boolean
     idSitrad: number | null
     createdAt: Date
@@ -1842,6 +1892,7 @@ export interface InstrumentFieldRefs {
   readonly orderDisplay: Prisma.FieldRef<"Instrument", 'Int'>
   readonly maxValue: Prisma.FieldRef<"Instrument", 'Float'>
   readonly minValue: Prisma.FieldRef<"Instrument", 'Float'>
+  readonly limitsReviewed: Prisma.FieldRef<"Instrument", 'Boolean'>
   readonly isActive: Prisma.FieldRef<"Instrument", 'Boolean'>
   readonly idSitrad: Prisma.FieldRef<"Instrument", 'Int'>
   readonly createdAt: Prisma.FieldRef<"Instrument", 'DateTime'>

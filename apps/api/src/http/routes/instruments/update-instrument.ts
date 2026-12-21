@@ -32,9 +32,13 @@ export async function updateInstrument(app: FastifyInstance) {
                 orderDisplay: z.number(),
                 maxValue: z.number(),
                 minValue: z.number(),
+                limitsReviewed: z.boolean().optional(),
                 isActive: z.boolean(),
                 type: z.enum(InstrumentType),
                 idSitrad: z.number().nullable(),
+              }).refine(({ minValue, maxValue }) => minValue < maxValue, {
+                path: ['minValue'],
+                message: 'O limite mínimo deve ser menor que o máximo.',
               }),
             ),
           }),

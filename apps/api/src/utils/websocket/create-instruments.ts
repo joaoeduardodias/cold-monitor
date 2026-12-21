@@ -20,6 +20,7 @@ interface ResponseInstruments {
   orderDisplay: number;
   maxValue: number;
   minValue: number;
+  limitsReviewed: boolean;
 }
 
 export async function handleCreateInstruments(
@@ -81,6 +82,9 @@ export async function handleCreateInstruments(
               idSitrad: inst.idSitrad,
               model: inst.model,
               type: inst.type,
+              ...(found.type !== inst.type || found.idSitrad !== inst.idSitrad
+                ? { limitsReviewed: false }
+                : {}),
               updatedAt: now,
             },
           })

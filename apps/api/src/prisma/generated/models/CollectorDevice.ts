@@ -32,6 +32,8 @@ export type CollectorDeviceMinAggregateOutputType = {
   organizationId: string | null
   userId: string | null
   isActive: boolean | null
+  lastSeenAt: Date | null
+  offlineAlertedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -44,6 +46,8 @@ export type CollectorDeviceMaxAggregateOutputType = {
   organizationId: string | null
   userId: string | null
   isActive: boolean | null
+  lastSeenAt: Date | null
+  offlineAlertedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -56,6 +60,8 @@ export type CollectorDeviceCountAggregateOutputType = {
   organizationId: number
   userId: number
   isActive: number
+  lastSeenAt: number
+  offlineAlertedAt: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -70,6 +76,8 @@ export type CollectorDeviceMinAggregateInputType = {
   organizationId?: true
   userId?: true
   isActive?: true
+  lastSeenAt?: true
+  offlineAlertedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -82,6 +90,8 @@ export type CollectorDeviceMaxAggregateInputType = {
   organizationId?: true
   userId?: true
   isActive?: true
+  lastSeenAt?: true
+  offlineAlertedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -94,6 +104,8 @@ export type CollectorDeviceCountAggregateInputType = {
   organizationId?: true
   userId?: true
   isActive?: true
+  lastSeenAt?: true
+  offlineAlertedAt?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -179,6 +191,8 @@ export type CollectorDeviceGroupByOutputType = {
   organizationId: string
   userId: string
   isActive: boolean
+  lastSeenAt: Date | null
+  offlineAlertedAt: Date | null
   createdAt: Date
   updatedAt: Date
   _count: CollectorDeviceCountAggregateOutputType | null
@@ -212,6 +226,8 @@ export type CollectorDeviceWhereInput = {
   organizationId?: Prisma.StringFilter<"CollectorDevice"> | string
   userId?: Prisma.StringFilter<"CollectorDevice"> | string
   isActive?: Prisma.BoolFilter<"CollectorDevice"> | boolean
+  lastSeenAt?: Prisma.DateTimeNullableFilter<"CollectorDevice"> | Date | string | null
+  offlineAlertedAt?: Prisma.DateTimeNullableFilter<"CollectorDevice"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"CollectorDevice"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"CollectorDevice"> | Date | string
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
@@ -226,6 +242,8 @@ export type CollectorDeviceOrderByWithRelationInput = {
   organizationId?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  lastSeenAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  offlineAlertedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   organization?: Prisma.OrganizationOrderByWithRelationInput
@@ -243,6 +261,8 @@ export type CollectorDeviceWhereUniqueInput = Prisma.AtLeast<{
   organizationId?: Prisma.StringFilter<"CollectorDevice"> | string
   userId?: Prisma.StringFilter<"CollectorDevice"> | string
   isActive?: Prisma.BoolFilter<"CollectorDevice"> | boolean
+  lastSeenAt?: Prisma.DateTimeNullableFilter<"CollectorDevice"> | Date | string | null
+  offlineAlertedAt?: Prisma.DateTimeNullableFilter<"CollectorDevice"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"CollectorDevice"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"CollectorDevice"> | Date | string
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
@@ -257,6 +277,8 @@ export type CollectorDeviceOrderByWithAggregationInput = {
   organizationId?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  lastSeenAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  offlineAlertedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.CollectorDeviceCountOrderByAggregateInput
@@ -275,6 +297,8 @@ export type CollectorDeviceScalarWhereWithAggregatesInput = {
   organizationId?: Prisma.StringWithAggregatesFilter<"CollectorDevice"> | string
   userId?: Prisma.StringWithAggregatesFilter<"CollectorDevice"> | string
   isActive?: Prisma.BoolWithAggregatesFilter<"CollectorDevice"> | boolean
+  lastSeenAt?: Prisma.DateTimeNullableWithAggregatesFilter<"CollectorDevice"> | Date | string | null
+  offlineAlertedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"CollectorDevice"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"CollectorDevice"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"CollectorDevice"> | Date | string
 }
@@ -285,6 +309,8 @@ export type CollectorDeviceCreateInput = {
   setupToken?: string | null
   stopPassword?: string | null
   isActive?: boolean
+  lastSeenAt?: Date | string | null
+  offlineAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   organization: Prisma.OrganizationCreateNestedOneWithoutCollectorDevicesInput
@@ -299,6 +325,8 @@ export type CollectorDeviceUncheckedCreateInput = {
   organizationId: string
   userId: string
   isActive?: boolean
+  lastSeenAt?: Date | string | null
+  offlineAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -309,6 +337,8 @@ export type CollectorDeviceUpdateInput = {
   setupToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stopPassword?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastSeenAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  offlineAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutCollectorDevicesNestedInput
@@ -323,6 +353,8 @@ export type CollectorDeviceUncheckedUpdateInput = {
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastSeenAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  offlineAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -335,6 +367,8 @@ export type CollectorDeviceCreateManyInput = {
   organizationId: string
   userId: string
   isActive?: boolean
+  lastSeenAt?: Date | string | null
+  offlineAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -345,6 +379,8 @@ export type CollectorDeviceUpdateManyMutationInput = {
   setupToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stopPassword?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastSeenAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  offlineAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -357,6 +393,8 @@ export type CollectorDeviceUncheckedUpdateManyInput = {
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastSeenAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  offlineAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -379,6 +417,8 @@ export type CollectorDeviceCountOrderByAggregateInput = {
   organizationId?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  lastSeenAt?: Prisma.SortOrder
+  offlineAlertedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -391,6 +431,8 @@ export type CollectorDeviceMaxOrderByAggregateInput = {
   organizationId?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  lastSeenAt?: Prisma.SortOrder
+  offlineAlertedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -403,6 +445,8 @@ export type CollectorDeviceMinOrderByAggregateInput = {
   organizationId?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  lastSeenAt?: Prisma.SortOrder
+  offlineAlertedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -497,6 +541,8 @@ export type CollectorDeviceCreateWithoutUserInput = {
   setupToken?: string | null
   stopPassword?: string | null
   isActive?: boolean
+  lastSeenAt?: Date | string | null
+  offlineAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   organization: Prisma.OrganizationCreateNestedOneWithoutCollectorDevicesInput
@@ -509,6 +555,8 @@ export type CollectorDeviceUncheckedCreateWithoutUserInput = {
   stopPassword?: string | null
   organizationId: string
   isActive?: boolean
+  lastSeenAt?: Date | string | null
+  offlineAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -550,6 +598,8 @@ export type CollectorDeviceScalarWhereInput = {
   organizationId?: Prisma.StringFilter<"CollectorDevice"> | string
   userId?: Prisma.StringFilter<"CollectorDevice"> | string
   isActive?: Prisma.BoolFilter<"CollectorDevice"> | boolean
+  lastSeenAt?: Prisma.DateTimeNullableFilter<"CollectorDevice"> | Date | string | null
+  offlineAlertedAt?: Prisma.DateTimeNullableFilter<"CollectorDevice"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"CollectorDevice"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"CollectorDevice"> | Date | string
 }
@@ -560,6 +610,8 @@ export type CollectorDeviceCreateWithoutOrganizationInput = {
   setupToken?: string | null
   stopPassword?: string | null
   isActive?: boolean
+  lastSeenAt?: Date | string | null
+  offlineAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutCollectorDevicesInput
@@ -572,6 +624,8 @@ export type CollectorDeviceUncheckedCreateWithoutOrganizationInput = {
   stopPassword?: string | null
   userId: string
   isActive?: boolean
+  lastSeenAt?: Date | string | null
+  offlineAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -609,6 +663,8 @@ export type CollectorDeviceCreateManyUserInput = {
   stopPassword?: string | null
   organizationId: string
   isActive?: boolean
+  lastSeenAt?: Date | string | null
+  offlineAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -619,6 +675,8 @@ export type CollectorDeviceUpdateWithoutUserInput = {
   setupToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stopPassword?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastSeenAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  offlineAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutCollectorDevicesNestedInput
@@ -631,6 +689,8 @@ export type CollectorDeviceUncheckedUpdateWithoutUserInput = {
   stopPassword?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastSeenAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  offlineAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -642,6 +702,8 @@ export type CollectorDeviceUncheckedUpdateManyWithoutUserInput = {
   stopPassword?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastSeenAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  offlineAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -653,6 +715,8 @@ export type CollectorDeviceCreateManyOrganizationInput = {
   stopPassword?: string | null
   userId: string
   isActive?: boolean
+  lastSeenAt?: Date | string | null
+  offlineAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -663,6 +727,8 @@ export type CollectorDeviceUpdateWithoutOrganizationInput = {
   setupToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stopPassword?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastSeenAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  offlineAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutCollectorDevicesNestedInput
@@ -675,6 +741,8 @@ export type CollectorDeviceUncheckedUpdateWithoutOrganizationInput = {
   stopPassword?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastSeenAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  offlineAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -686,6 +754,8 @@ export type CollectorDeviceUncheckedUpdateManyWithoutOrganizationInput = {
   stopPassword?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastSeenAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  offlineAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -700,6 +770,8 @@ export type CollectorDeviceSelect<ExtArgs extends runtime.Types.Extensions.Inter
   organizationId?: boolean
   userId?: boolean
   isActive?: boolean
+  lastSeenAt?: boolean
+  offlineAlertedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
@@ -714,6 +786,8 @@ export type CollectorDeviceSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
   organizationId?: boolean
   userId?: boolean
   isActive?: boolean
+  lastSeenAt?: boolean
+  offlineAlertedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
@@ -728,6 +802,8 @@ export type CollectorDeviceSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
   organizationId?: boolean
   userId?: boolean
   isActive?: boolean
+  lastSeenAt?: boolean
+  offlineAlertedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
@@ -742,11 +818,13 @@ export type CollectorDeviceSelectScalar = {
   organizationId?: boolean
   userId?: boolean
   isActive?: boolean
+  lastSeenAt?: boolean
+  offlineAlertedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type CollectorDeviceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "token" | "setupToken" | "stopPassword" | "organizationId" | "userId" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["collectorDevice"]>
+export type CollectorDeviceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "token" | "setupToken" | "stopPassword" | "organizationId" | "userId" | "isActive" | "lastSeenAt" | "offlineAlertedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["collectorDevice"]>
 export type CollectorDeviceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -774,6 +852,8 @@ export type $CollectorDevicePayload<ExtArgs extends runtime.Types.Extensions.Int
     organizationId: string
     userId: string
     isActive: boolean
+    lastSeenAt: Date | null
+    offlineAlertedAt: Date | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["collectorDevice"]>
@@ -1208,6 +1288,8 @@ export interface CollectorDeviceFieldRefs {
   readonly organizationId: Prisma.FieldRef<"CollectorDevice", 'String'>
   readonly userId: Prisma.FieldRef<"CollectorDevice", 'String'>
   readonly isActive: Prisma.FieldRef<"CollectorDevice", 'Boolean'>
+  readonly lastSeenAt: Prisma.FieldRef<"CollectorDevice", 'DateTime'>
+  readonly offlineAlertedAt: Prisma.FieldRef<"CollectorDevice", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"CollectorDevice", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"CollectorDevice", 'DateTime'>
 }

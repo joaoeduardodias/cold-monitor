@@ -18,6 +18,7 @@ export async function handleValuesInstruments(
       slug: true,
       idSitrad: true,
       minValue: true,
+      limitsReviewed: true,
       maxValue: true,
     },
   })
@@ -35,6 +36,7 @@ export async function handleValuesInstruments(
         organizationId,
         instrumentId: instrument.id,
         minValue: instrument.minValue,
+        limitsReviewed: instrument.limitsReviewed,
         maxValue: instrument.maxValue,
       },
     ]

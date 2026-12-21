@@ -213,3 +213,31 @@ describe('POST /devices/auth/login', () => {
     expect(response.statusCode).toBe(401)
   })
 })
+
+describe('collector provisioning write conflicts', () => {
+  it.each([
+    { code: 'P2034', failures: 1, status: 200, attempts: 2 },
+    { code: 'P2034', failures: 3, status: 409, attempts: 3 },
+    { code: 'P2002', failures: 1, status: 500, attempts: 1 },
+  ])('handles $code after $failures failures', async ({ code, failures, status, attempts }) => {
+    prismaMock.organization.findUnique.mockResolvedValue({ id: uuid('org') })
+    prismaMock.member.findFirst.mockResolvedValue({ id: uuid('member'), role: 'ADMIN' })
+    prismaMock.$transaction.mockReset()
+    for (let index = 0; index < failures; index++) {
+      prismaMock.$transaction.mockRejectedValueOnce({ code })
+    }
+    prismaMock.$transaction.mockResolvedValue([])
+    const app = await buildTestApp(devicesAuthLoginRoute)
+    const token = await signToken(app, { sub: uuid('user') })
+    const response = await app.inject({
+      method: 'POST',
+      url: '/devices/auth/bootstrap',
+      headers: authHeaders(token),
+      payload: { organizationId: uuid('org') },
+    })
+    await app.close()
+    expect(response.statusCode).toBe(status)
+    expect(prismaMock.$transaction).toHaveBeenCalledTimes(attempts)
+    if (status !== 200) expect(response.json()).not.toHaveProperty('setupToken')
+  })
+})

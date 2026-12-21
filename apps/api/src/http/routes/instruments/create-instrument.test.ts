@@ -81,4 +81,36 @@ describe('POST /organizations/:slug/instrument', () => {
     expect(response.json().instrumentId).toBe(uuid('inst'))
     expect(prismaMock.instrument.create).toHaveBeenCalledOnce()
   })
+
+  it('rejects invalid tokens', async () => {
+    const app = await buildTestApp(createInstrument)
+    const response = await app.inject({
+      method: 'POST',
+      url: '/organizations/acme/instrument',
+      headers: authHeaders('invalid'),
+      payload: basePayload,
+    })
+    expect(response.statusCode).toBe(401)
+    await app.close()
+  })
+
+  it.each([
+    [0, 0],
+    [3, -1],
+  ])(
+    'rejects an invalid creation range %s to %s',
+    async (minValue, maxValue) => {
+      prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
+      const app = await buildTestApp(createInstrument)
+      const response = await app.inject({
+        method: 'POST',
+        url: '/organizations/acme/instrument',
+        headers: authHeaders(await signToken(app, { sub: uuid('user') })),
+        payload: { ...basePayload, minValue, maxValue },
+      })
+      expect(response.statusCode).toBe(400)
+      expect(response.json().message).toContain('mínimo')
+      await app.close()
+    },
+  )
 })

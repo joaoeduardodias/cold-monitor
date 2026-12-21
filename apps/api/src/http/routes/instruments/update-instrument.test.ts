@@ -100,4 +100,66 @@ describe('PUT /organizations/:orgSlug/instruments', () => {
     })
     expect(response.statusCode).toBe(404)
   })
+
+  it('rejects invalid tokens', async () => {
+    const app = await buildTestApp(updateInstrument)
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/organizations/acme/instruments',
+      headers: authHeaders('invalid'),
+      payload: { instruments: [{ ...item, limitsReviewed: true }] },
+    })
+    expect(response.statusCode).toBe(401)
+    await app.close()
+  })
+  it('prevents viewers from confirming limits', async () => {
+    prismaMock.member.findFirst.mockResolvedValue(asMember('VIEWER'))
+    prismaMock.$transaction.mockImplementationOnce(
+      async (callback: (tx: typeof prismaMock) => Promise<unknown>) =>
+        callback(prismaMock),
+    )
+    const app = await buildTestApp(updateInstrument)
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/organizations/acme/instruments',
+      headers: authHeaders(await signToken(app, { sub: uuid('user') })),
+      payload: { instruments: [{ ...item, limitsReviewed: true }] },
+    })
+    expect(response.statusCode).toBe(401)
+    await app.close()
+    expect(prismaMock.instrument.updateMany).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [0, 0],
+    [1, -1],
+  ])(
+    'rejects a whole batch containing invalid pressure limits %s to %s',
+    async (minValue, maxValue) => {
+      prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
+
+      const app = await buildTestApp(updateInstrument)
+      const response = await app.inject({
+        method: 'PUT',
+        url: '/organizations/acme/instruments',
+        headers: authHeaders(await signToken(app, { sub: uuid('user') })),
+        payload: {
+          instruments: [
+            item,
+            {
+              ...item,
+              id: uuid('other'),
+              type: 'PRESSURE',
+              minValue,
+              maxValue,
+            },
+          ],
+        },
+      })
+      expect(response.statusCode).toBe(400)
+      expect(response.json().message).toContain('mínimo')
+      expect(prismaMock.$transaction).not.toHaveBeenCalled()
+      await app.close()
+    },
+  )
 })

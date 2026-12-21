@@ -462,3 +462,54 @@ it('registers an initially offline instrument, reports the failure and recovers 
     dashboard.ws.terminate()
   }
 }, 10000)
+
+it('keeps discovered limits pending until reviewed and preserves them across collector syncs', async () => {
+  const { handleCreateInstruments } =
+    await import('@/utils/websocket/create-instruments')
+  const sensor = {
+    ...instrument,
+    slug: 'review-probe',
+    organizationId: org,
+    idSitrad: 1234,
+  }
+  const [created] = await handleCreateInstruments([sensor])
+  expect(created).toMatchObject({
+    limitsReviewed: false,
+    minValue: -100,
+    maxValue: 100,
+  })
+  const res = await app.inject({
+    method: 'PUT',
+    url: base + '/instruments',
+    headers,
+    payload: {
+      instruments: [
+        {
+          ...instrument,
+          idSitrad: sensor.idSitrad,
+          id: created.id,
+          orderDisplay: created.orderDisplay,
+          minValue: -8.5,
+          maxValue: 0,
+          isActive: true,
+          limitsReviewed: true,
+        },
+      ],
+    },
+  })
+  expect(res.statusCode).toBe(204)
+  const [saved] = await handleCreateInstruments([sensor])
+  expect(saved).toMatchObject({
+    limitsReviewed: true,
+    minValue: -8.5,
+    maxValue: 0,
+  })
+  const [changed] = await handleCreateInstruments([
+    { ...sensor, type: 'PRESSURE', model: 67 },
+  ])
+  expect(changed).toMatchObject({
+    limitsReviewed: false,
+    minValue: -8.5,
+    maxValue: 0,
+  })
+})

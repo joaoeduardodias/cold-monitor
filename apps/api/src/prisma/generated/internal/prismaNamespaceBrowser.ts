@@ -171,6 +171,7 @@ export const InstrumentScalarFieldEnum = {
   orderDisplay: 'orderDisplay',
   maxValue: 'maxValue',
   minValue: 'minValue',
+  limitsReviewed: 'limitsReviewed',
   isActive: 'isActive',
   idSitrad: 'idSitrad',
   createdAt: 'createdAt',
@@ -229,6 +230,8 @@ export const CollectorDeviceScalarFieldEnum = {
   organizationId: 'organizationId',
   userId: 'userId',
   isActive: 'isActive',
+  lastSeenAt: 'lastSeenAt',
+  offlineAlertedAt: 'offlineAlertedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
