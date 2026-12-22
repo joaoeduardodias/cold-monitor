@@ -42,3 +42,6 @@ yarn-error.log*
 
 # Superpowers SDD scratch
 .superpowers
+
+# Local security reports
+docs/security-audit/
