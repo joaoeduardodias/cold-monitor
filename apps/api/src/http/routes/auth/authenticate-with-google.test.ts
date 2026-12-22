@@ -178,6 +178,11 @@ describe('POST /sessions/google', () => {
       id: 'user-1',
       emailVerifiedAt: null,
       passwordHash: 'hash-set-by-someone',
+      sessionVersion: 0,
+    })
+    prismaMock.user.update.mockResolvedValueOnce({
+      id: 'user-1',
+      sessionVersion: 1,
     })
     prismaMock.account.findUnique.mockResolvedValue(null)
     prismaMock.account.create.mockResolvedValue({ id: 'account-1' })
@@ -187,8 +192,16 @@ describe('POST /sessions/google', () => {
     expect(response.statusCode).toBe(201)
     expect(prismaMock.user.update).toHaveBeenCalledWith({
       where: { id: 'user-1' },
-      data: { emailVerifiedAt: expect.any(Date), passwordHash: null },
+      data: {
+        emailVerifiedAt: expect.any(Date),
+        passwordHash: null,
+        sessionVersion: { increment: 1 },
+      },
     })
+    const [, claims] = response.json().token.split('.')
+    expect(JSON.parse(Buffer.from(claims, 'base64url').toString())).toMatchObject(
+      { sub: 'user-1', ver: 1 },
+    )
   })
 
   it('keeps the password of an already verified account', async () => {

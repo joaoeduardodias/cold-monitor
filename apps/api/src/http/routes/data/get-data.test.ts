@@ -134,3 +134,73 @@ describe('GET /organizations/:orgSlug/instruments/:instrumentSlug/data', () => {
     expect(response.json().data.type).toBe('TEMPERATURE')
   })
 })
+
+describe('GET data limits and permissions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
+    prismaMock.instrument.findFirst.mockResolvedValue({
+      id: uuid('inst'),
+      name: 'Sensor',
+      type: 'TEMPERATURE',
+      data: [
+        {
+          id: uuid('data'),
+          createdAt: new Date('2026-01-01T00:00:00Z'),
+          updatedAt: new Date('2026-01-01T00:00:00Z'),
+          editData: 4,
+          userEditData: null,
+        },
+      ],
+    })
+  })
+
+  async function request(query: string) {
+    const app = await buildTestApp(getData)
+    return app.inject({
+      method: 'GET',
+      url: `/organizations/acme/instruments/sensor/data?${query}`,
+      headers: authHeaders(await signToken(app, { sub: uuid('user') })),
+    })
+  }
+
+  it.each([
+    'startDate=2026-01-01&endDate=2026-01-02&chartVariation=0',
+    'startDate=2026-01-01&endDate=2026-01-02&chartVariation=-5',
+    'startDate=2026-01-01&endDate=2026-01-02&chartVariation=0.5',
+    'startDate=2026-01-01&endDate=2026-01-02&chartVariation=5&tableVariation=0',
+    'startDate=2026-01-02&endDate=2026-01-01&chartVariation=5',
+    'startDate=1970-01-01&endDate=2026-01-01&chartVariation=60',
+    'startDate=2025-01-02&endDate=2026-01-01&chartVariation=1',
+  ])('rejects %s before reading any data', async (query) => {
+    const response = await request(query)
+    expect(response.statusCode).toBe(400)
+    expect(prismaMock.instrument.findFirst).not.toHaveBeenCalled()
+  })
+
+  it('accepts a full year at the smallest interval offered by the web', async () => {
+    const response = await request(
+      'startDate=2025-01-01&endDate=2026-01-01&chartVariation=5',
+    )
+    expect(response.statusCode).toBe(200)
+  })
+
+  it.each(['VIEWER', 'EDITOR'] as const)('lets %s read the history', async (role) => {
+    prismaMock.member.findFirst.mockResolvedValue(asMember(role))
+    const response = await request(queryString)
+    expect(response.statusCode).toBe(200)
+  })
+
+  it('flags estimated points and writes nothing', async () => {
+    const response = await request(
+      'startDate=2026-01-01T00:00:00Z&endDate=2026-01-01T00:10:00Z&chartVariation=5',
+    )
+    const points = response.json().data.chartDataTemperature
+    expect(points.map((p: { isEstimated: boolean }) => p.isEstimated)).toEqual([
+      false,
+      true,
+      true,
+    ])
+    expect(prismaMock.instrumentData.create).not.toHaveBeenCalled()
+  })
+})

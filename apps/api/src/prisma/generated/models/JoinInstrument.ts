@@ -216,11 +216,11 @@ export type JoinInstrumentOrderByWithRelationInput = {
 
 export type JoinInstrumentWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  name?: string
   unique_instruments_pair?: Prisma.JoinInstrumentUnique_instruments_pairCompoundUniqueInput
   AND?: Prisma.JoinInstrumentWhereInput | Prisma.JoinInstrumentWhereInput[]
   OR?: Prisma.JoinInstrumentWhereInput[]
   NOT?: Prisma.JoinInstrumentWhereInput | Prisma.JoinInstrumentWhereInput[]
+  name?: Prisma.StringFilter<"JoinInstrument"> | string
   firstInstrumentId?: Prisma.StringFilter<"JoinInstrument"> | string
   secondInstrumentId?: Prisma.StringFilter<"JoinInstrument"> | string
   isActive?: Prisma.BoolFilter<"JoinInstrument"> | boolean
@@ -228,7 +228,7 @@ export type JoinInstrumentWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"JoinInstrument"> | Date | string
   firstInstrument?: Prisma.XOR<Prisma.InstrumentScalarRelationFilter, Prisma.InstrumentWhereInput>
   secondInstrument?: Prisma.XOR<Prisma.InstrumentScalarRelationFilter, Prisma.InstrumentWhereInput>
-}, "id" | "name" | "unique_instruments_pair">
+}, "id" | "unique_instruments_pair">
 
 export type JoinInstrumentOrderByWithAggregationInput = {
   id?: Prisma.SortOrder

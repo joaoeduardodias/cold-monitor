@@ -4,7 +4,7 @@ import { afterAll, expect, it } from 'vitest'
 
 import { confirmEmailVerification } from '@/http/routes/auth/confirm-email-verification'
 import { prisma } from '@/lib/prisma'
-import { buildTestApp } from '@/test/helpers'
+import { authHeaders, buildTestApp } from '@/test/helpers'
 
 const url = new URL(process.env.DATABASE_URL ?? '')
 if (url.hostname !== '127.0.0.1' || url.pathname !== '/monitor_test') {
@@ -27,7 +27,12 @@ afterAll(async () => {
 
 it('verifies the email once and only then joins the domain organization, inactive', async () => {
   await prisma.user.create({
-    data: { id: ownerId, name: 'Owner', email: `owner@${domain}` },
+    data: {
+      id: ownerId,
+      name: 'Owner',
+      email: `owner@${domain}`,
+      emailVerifiedAt: new Date(),
+    },
   })
   await prisma.organization.create({
     data: {
@@ -50,6 +55,7 @@ it('verifies the email once and only then joins the domain organization, inactiv
     app.inject({
       method: 'POST',
       url: '/email-verification/confirm',
+      headers: authHeaders(app.jwt.sign({ sub: userId })),
       payload: { code },
     })
   const statuses = (await Promise.all([confirm(), confirm()])).map(

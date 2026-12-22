@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { credentialRateLimit } from '@/http/rate-limit'
 import { prisma } from '@/lib/prisma'
+import { signUserSession } from '@/utils/user-session'
 import { sendEmailVerification } from '@/utils/email-verification/send-email-verification'
 
 import { BadRequestError } from '../_errors/bad-request-error'
@@ -53,10 +54,10 @@ export async function createUser(app: FastifyInstance) {
       // A failed send is logged by the mailer; the user can ask for a new link.
       await sendEmailVerification(user)
 
-      const token = await reply.jwtSign(
-        { sub: user.id },
-        { sign: { expiresIn: '7d' } },
-      )
+      const token = await signUserSession(reply, {
+        id: user.id,
+        sessionVersion: 0,
+      })
       return reply.status(201).send({ token })
     },
   )

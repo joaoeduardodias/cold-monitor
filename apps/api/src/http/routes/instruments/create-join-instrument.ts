@@ -6,6 +6,7 @@ import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
 import { getUserPermissions } from '@/utils/get-user-permissions'
 
+import { BadRequestError } from '../_errors/bad-request-error'
 import { NotFoundError } from '../_errors/not-found-error'
 import { UnauthorizedError } from '../_errors/unauthorized-error'
 
@@ -60,6 +61,20 @@ export async function createJoinInstrument(app: FastifyInstance) {
         if (cannot('create', 'Instrument')) {
           throw new UnauthorizedError(
             `You're not allowed to create join instruments.`,
+          )
+        }
+
+        const pairWithSameName = await prisma.joinInstrument.findFirst({
+          where: {
+            name,
+            firstInstrument: { organizationId: organization.id },
+          },
+          select: { id: true },
+        })
+
+        if (pairWithSameName) {
+          throw new BadRequestError(
+            'Já existe um conjunto de instrumentos com esse nome.',
           )
         }
 

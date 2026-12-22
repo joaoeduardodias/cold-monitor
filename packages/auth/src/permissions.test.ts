@@ -31,3 +31,25 @@ describe('ADMIN organization permissions', () => {
     assert.equal(ability.can('manage', 'all'), true)
   })
 })
+
+describe('instrument permissions', () => {
+  it('reserves limits and definitions to admins', () => {
+    const canConfigure = (['ADMIN', 'EDITOR', 'OPERATOR', 'VIEWER'] as const).filter(
+      (role) =>
+        defineAbilityFor({ __typename: 'User', id: ownerId, role }).can(
+          'configure',
+          'Instrument',
+        ),
+    )
+    assert.deepEqual(canConfigure, ['ADMIN'])
+  })
+
+  it('still lets operators send commands', () => {
+    const operator = defineAbilityFor({
+      __typename: 'User',
+      id: ownerId,
+      role: 'OPERATOR',
+    })
+    assert.equal(operator.can('update', 'Instrument'), true)
+  })
+})

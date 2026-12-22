@@ -1,12 +1,18 @@
-import { compare } from 'bcryptjs'
+import { randomUUID } from 'node:crypto'
+
+import { compare, hashSync } from 'bcryptjs'
 import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
 import { credentialRateLimit } from '@/http/rate-limit'
 import { prisma } from '@/lib/prisma'
+import { signUserSession } from '@/utils/user-session'
 
 import { BadRequestError } from '../_errors/bad-request-error'
+
+// Same cost as the stored hashes; matches no usable password.
+const UNKNOWN_ACCOUNT_HASH = hashSync(randomUUID(), 10)
 
 export async function authenticateWithPassword(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().post(
@@ -37,32 +43,17 @@ export async function authenticateWithPassword(app: FastifyInstance) {
           email,
         },
       })
-      if (!userFromEmail) {
-        throw new BadRequestError('Invalid credentials.')
-      }
-      if (userFromEmail.passwordHash === null) {
-        throw new BadRequestError(
-          'User does not have a password, use social login.',
-        )
-      }
+      // Compare even without an account, so neither the message nor the
+      // response time reveals which addresses are registered.
       const isPasswordValid = await compare(
         password,
-        userFromEmail.passwordHash,
+        userFromEmail?.passwordHash ?? UNKNOWN_ACCOUNT_HASH,
       )
-      if (!isPasswordValid) {
+      if (!userFromEmail?.passwordHash || !isPasswordValid) {
         throw new BadRequestError('Invalid credentials.')
       }
 
-      const token = await reply.jwtSign(
-        {
-          sub: userFromEmail.id,
-        },
-        {
-          sign: {
-            expiresIn: '7d',
-          },
-        },
-      )
+      const token = await signUserSession(reply, userFromEmail)
 
       return reply.status(201).send({ token })
     },

@@ -1,7 +1,13 @@
 'use server'
 
 import { env } from '@cold-monitor/env'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+
+import {
+  OAUTH_STATE_COOKIE_NAME,
+  oauthStateCookieOptions,
+} from '@/auth/session-cookie'
 
 export async function signInWithGoogle() {
   const googleSignInUrl = new URL(
@@ -20,6 +26,11 @@ export async function signInWithGoogle() {
   )
   googleSignInUrl.searchParams.set('access_type', 'offline')
   googleSignInUrl.searchParams.set('prompt', 'consent')
+
+  const state = crypto.randomUUID()
+  const cookiesStore = await cookies()
+  cookiesStore.set(OAUTH_STATE_COOKIE_NAME, state, oauthStateCookieOptions)
+  googleSignInUrl.searchParams.set('state', state)
 
   redirect(googleSignInUrl.toString())
 }

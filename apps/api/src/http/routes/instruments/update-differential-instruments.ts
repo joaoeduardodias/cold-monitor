@@ -61,7 +61,7 @@ export async function updateDifferentialInstrument(app: FastifyInstance) {
 
         const authInstrument = instrumentSchema.parse(instrument)
 
-        if (cannot('update', authInstrument)) {
+        if (cannot('configure', authInstrument)) {
           throw new UnauthorizedError(
             'Você não tem permissão para atualizar este instrumento.',
           )

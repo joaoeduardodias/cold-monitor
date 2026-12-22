@@ -75,3 +75,29 @@ describe('POST /organizations/:slug/joinInstrument', () => {
     expect(response.json().joinInstrumentId).toBe(uuid('join'))
   })
 })
+
+it('returns 400 when the organization already uses the name', async () => {
+  prismaMock.joinInstrument.create.mockClear()
+  prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
+  prismaMock.instrument.findMany.mockResolvedValue([
+    { id: payload.firstInstrumentId },
+    { id: payload.secondInstrumentId },
+  ])
+  prismaMock.joinInstrument.findFirst.mockResolvedValueOnce({ id: uuid('join') })
+  const app = await buildTestApp(createJoinInstrument)
+  const response = await app.inject({
+    method: 'POST',
+    url: '/organizations/acme/joinInstrument',
+    headers: authHeaders(await signToken(app, { sub: uuid('user') })),
+    payload,
+  })
+  expect(response.statusCode).toBe(400)
+  expect(prismaMock.joinInstrument.findFirst).toHaveBeenCalledWith({
+    where: {
+      name: payload.name,
+      firstInstrument: { organizationId: uuid('org') },
+    },
+    select: { id: true },
+  })
+  expect(prismaMock.joinInstrument.create).not.toHaveBeenCalled()
+})

@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
+import { ownsEmailDomain, UNPROVEN_DOMAIN_MESSAGE } from '@/utils/owns-email-domain'
 import { getUserPermissions } from '@/utils/get-user-permissions'
 
 import { BadRequestError } from '../_errors/bad-request-error'
@@ -66,6 +67,24 @@ export async function updateOrganization(app: FastifyInstance) {
             )
           }
         }
+
+        const nextDomain = domain === undefined ? organization.domain : domain
+        const attachesByDomain =
+          shouldAttachUsersByDomain ?? organization.shouldAttachUsersByDomain
+        const isSameRule =
+          organization.shouldAttachUsersByDomain &&
+          organization.domain === nextDomain
+
+        if (nextDomain && attachesByDomain && !isSameRule) {
+          const owner = await prisma.user.findUnique({
+            where: { id: organization.ownerId },
+            select: { email: true, emailVerifiedAt: true },
+          })
+          if (!ownsEmailDomain(owner, nextDomain)) {
+            throw new BadRequestError(UNPROVEN_DOMAIN_MESSAGE)
+          }
+        }
+
         await prisma.organization.update({
           where: {
             id: organization.id,

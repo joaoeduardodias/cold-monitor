@@ -4,6 +4,8 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/prisma'
+import { closeDashboardConnections } from '@/realtime/dashboard-connections'
+import { signUserSession } from '@/utils/user-session'
 import { BadRequestError } from '@/http/routes/_errors/bad-request-error'
 
 export async function authenticateWithGoogle(app: FastifyInstance) {
@@ -131,22 +133,19 @@ export async function authenticateWithGoogle(app: FastifyInstance) {
       }
       if (isEmailVerifiedByGoogle && !user.emailVerifiedAt) {
         // A password set before the address was proven may belong to whoever
-        // registered someone else's email; the owner can set a new one.
-        await prisma.user.update({
+        // registered someone else's email, and so may any open session. The
+        // owner can set a new password later.
+        user = await prisma.user.update({
           where: { id: user.id },
-          data: { emailVerifiedAt: new Date(), passwordHash: null },
-        })
-      }
-      const token = await reply.jwtSign(
-        {
-          sub: user.id,
-        },
-        {
-          sign: {
-            expiresIn: '7d',
+          data: {
+            emailVerifiedAt: new Date(),
+            passwordHash: null,
+            sessionVersion: { increment: 1 },
           },
-        },
-      )
+        })
+        closeDashboardConnections({ userId: user.id })
+      }
+      const token = await signUserSession(reply, user)
       return reply.status(201).send({ token })
     },
   )

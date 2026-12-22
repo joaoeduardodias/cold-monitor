@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import { deviceRateLimit } from '@/http/rate-limit'
 import { prisma } from '@/lib/prisma'
+import { closeDashboardConnections } from '@/realtime/dashboard-connections'
 
 import { UnauthorizedError } from '../_errors/unauthorized-error'
 
@@ -59,9 +60,11 @@ export async function resetPassword(app: FastifyInstance) {
           prisma.token.delete({ where: { id: tokenFromCode.id } }),
           prisma.user.update({
             where: { id: tokenFromCode.userId },
-            data: { passwordHash },
+            // Whoever knew the old password must not keep an open session.
+            data: { passwordHash, sessionVersion: { increment: 1 } },
           }),
         ])
+        closeDashboardConnections({ userId: tokenFromCode.userId })
       } catch (error) {
         if (
           error &&

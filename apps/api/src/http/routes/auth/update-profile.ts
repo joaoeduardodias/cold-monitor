@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
 import { auth } from '@/http/middlewares/auth'
+import { profileRateLimit } from '@/http/rate-limit'
 import { prisma } from '@/lib/prisma'
 import { sendEmailVerification } from '@/utils/email-verification/send-email-verification'
 
@@ -16,6 +17,7 @@ export async function updateProfile(app: FastifyInstance) {
     .put(
       '/profile',
       {
+        config: profileRateLimit,
         schema: {
           tags: ['Auth'],
           summary: 'Update authenticated user profile.',

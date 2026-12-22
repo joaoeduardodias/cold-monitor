@@ -104,7 +104,8 @@ export function makePrismaMock() {
   })
 
   return {
-    user: model(),
+    // The auth middleware counts the user to confirm the session is current.
+    user: { ...model(), count: vi.fn().mockResolvedValue(1) },
     organization: model(),
     member: model(),
     invite: model(),

@@ -3,8 +3,10 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
 import { auth } from '@/http/middlewares/auth'
+import { organizationRateLimit } from '@/http/rate-limit'
 import { sendEmailWithValidation } from '@/lib/email'
 import { prisma } from '@/lib/prisma'
+import { ownsEmailDomain, UNPROVEN_DOMAIN_MESSAGE } from '@/utils/owns-email-domain'
 import WelcomeEmail from '@/mail/templates/welcome-email'
 import { createSlug } from '@/utils/create-slug'
 import { env } from '@cold-monitor/env'
@@ -19,6 +21,7 @@ export async function createOrganization(app: FastifyInstance) {
     .post(
       '/organization',
       {
+        config: organizationRateLimit,
         schema: {
           tags: ['Organization'],
           summary: 'Create a new organization.',
@@ -43,6 +46,7 @@ export async function createOrganization(app: FastifyInstance) {
           select: {
             email: true,
             name: true,
+            emailVerifiedAt: true,
           },
           where: {
             id: userId,
@@ -63,6 +67,11 @@ export async function createOrganization(app: FastifyInstance) {
             )
           }
         }
+
+        if (domain && shouldAttachUsersByDomain && !ownsEmailDomain(user, domain)) {
+          throw new BadRequestError(UNPROVEN_DOMAIN_MESSAGE)
+        }
+
         const organization = await prisma.organization.create({
           data: {
             name,

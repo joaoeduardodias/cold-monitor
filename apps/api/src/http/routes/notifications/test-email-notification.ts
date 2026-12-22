@@ -4,11 +4,14 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
 import { auth } from '@/http/middlewares/auth'
+import { testEmailRateLimit } from '@/http/rate-limit'
 import { BadRequestError } from '@/http/routes/_errors/bad-request-error'
 import { UnauthorizedError } from '@/http/routes/_errors/unauthorized-error'
 import { sendEmailWithValidation } from '@/lib/email'
 import TestSendEmail from '@/mail/templates/test-send-email'
 import { getUserPermissions } from '@/utils/get-user-permissions'
+
+import { MAX_EMAIL_RECIPIENTS } from './_defaults'
 
 export async function testEmailNotification(app: FastifyInstance) {
   app
@@ -17,6 +20,7 @@ export async function testEmailNotification(app: FastifyInstance) {
     .post(
       '/organizations/:slug/notification-settings/test-email',
       {
+        config: testEmailRateLimit,
         schema: {
           tags: ['Notifications'],
           summary: 'Send test notification e-mail.',
@@ -26,7 +30,7 @@ export async function testEmailNotification(app: FastifyInstance) {
             slug: z.string(),
           }),
           body: z.object({
-            recipients: z.array(z.email()).min(1),
+            recipients: z.array(z.email()).min(1).max(MAX_EMAIL_RECIPIENTS),
           }),
           response: {
             200: z.object({

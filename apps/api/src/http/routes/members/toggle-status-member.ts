@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
+import { closeDashboardConnections } from '@/realtime/dashboard-connections'
 import { getUserPermissions } from '@/utils/get-user-permissions'
 import { findManageableMember } from '@/utils/members/find-manageable-member'
 
@@ -46,7 +47,7 @@ export async function toggleStatusMember(app: FastifyInstance) {
             `You're not allowed to update status of this member.`,
           )
         }
-        await findManageableMember({
+        const member = await findManageableMember({
           memberId,
           organization,
           currentUserId: userId,
@@ -63,6 +64,13 @@ export async function toggleStatusMember(app: FastifyInstance) {
             isActive: status === 'active' ? true : false,
           },
         })
+
+        if (status === 'inactive') {
+          closeDashboardConnections({
+            userId: member.userId,
+            orgId: organization.id,
+          })
+        }
 
         return reply.status(204).send()
       },

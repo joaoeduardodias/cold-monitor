@@ -1,10 +1,12 @@
 import { env } from '@cold-monitor/env'
-import { getCookie } from 'cookies-next'
 import ky from 'ky'
-const API_URL = env.NEXT_PUBLIC_API_URL || 'http://localhost:3333'
+
+const isBrowser = typeof window !== 'undefined'
 
 export const api = ky.create({
-  prefixUrl: API_URL,
+  // Scripts cannot read the session cookie, so the browser goes through the
+  // Next.js proxy, which adds the token on the server.
+  prefixUrl: isBrowser ? '/api/proxy' : env.NEXT_PUBLIC_API_URL,
   hooks: {
     beforeRequest: [
       async (request) => {
@@ -13,14 +15,11 @@ export const api = ky.create({
           return
         }
 
-        let token: string | undefined
-        if (typeof window === 'undefined') {
-          const { cookies } = await import('next/headers')
-          const cookieStore = await cookies()
-          token = cookieStore.get('token')?.value
-        } else {
-          token = await getCookie('token')
-        }
+        if (isBrowser) return
+
+        const { cookies } = await import('next/headers')
+        const cookieStore = await cookies()
+        const token = cookieStore.get('token')?.value
 
         if (token) {
           request.headers.set('Authorization', `Bearer ${token}`)

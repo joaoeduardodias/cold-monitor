@@ -1,6 +1,7 @@
 import { app, BrowserWindow, Menu, Tray, nativeImage, shell } from 'electron'
 import path from 'node:path'
 import { MAIN_DIST, RENDERER_DIST, VITE_DEV } from './constants'
+import { isSafeExternalUrl } from './utils/is-safe-external-url'
 
 let win: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -87,7 +88,7 @@ export function createWindow() {
   else win.loadFile(path.join(RENDERER_DIST, 'index.html'))
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url)
+    if (isSafeExternalUrl(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
 

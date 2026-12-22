@@ -50,7 +50,7 @@ export async function updateInstrument(app: FastifyInstance) {
         const { joinInstruments } = request.body
 
         await prisma.$transaction(async (tx) => {
-          if (cannot('update', 'Instrument'))
+          if (cannot('configure', 'Instrument'))
             throw new UnauthorizedError(
               'Sem permissão para alterar instrumentos.',
             )

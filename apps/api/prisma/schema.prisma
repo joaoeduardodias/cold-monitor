@@ -20,6 +20,8 @@ model User {
   onboardingCompletedAt DateTime?         @map("onboarding_completed_at")
   // Null until the user proves they own the address; invites require it.
   emailVerifiedAt       DateTime?         @map("email_verified_at")
+  // Session tokens carry this number; incrementing it ends every open session.
+  sessionVersion        Int               @default(0) @map("session_version")
   accounts              Account[]
   member_on             Member[]
   organizations         Organization[]
@@ -152,7 +154,7 @@ model InstrumentData {
 
 model JoinInstrument {
   id                 String     @id @default(uuid())
-  name               String     @unique
+  name               String
   firstInstrumentId  String     @map("first_instrument_id")
   secondInstrumentId String     @map("second_instrument_id")
   isActive           Boolean    @default(true)
@@ -167,7 +169,7 @@ model JoinInstrument {
 
 model Invite {
   id             String       @id @default(uuid())
-  email          String       @unique
+  email          String
   author         User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
   authorId       String?      @map("author_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)

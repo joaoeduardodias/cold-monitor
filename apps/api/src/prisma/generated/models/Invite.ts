@@ -207,18 +207,18 @@ export type InviteOrderByWithRelationInput = {
 
 export type InviteWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  email?: string
   email_organizationId?: Prisma.InviteEmailOrganizationIdCompoundUniqueInput
   AND?: Prisma.InviteWhereInput | Prisma.InviteWhereInput[]
   OR?: Prisma.InviteWhereInput[]
   NOT?: Prisma.InviteWhereInput | Prisma.InviteWhereInput[]
+  email?: Prisma.StringFilter<"Invite"> | string
   authorId?: Prisma.StringNullableFilter<"Invite"> | string | null
   organizationId?: Prisma.StringFilter<"Invite"> | string
   createdAt?: Prisma.DateTimeFilter<"Invite"> | Date | string
   role?: Prisma.EnumRoleFilter<"Invite"> | $Enums.Role
   author?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
-}, "id" | "email" | "email_organizationId">
+}, "id" | "email_organizationId">
 
 export type InviteOrderByWithAggregationInput = {
   id?: Prisma.SortOrder

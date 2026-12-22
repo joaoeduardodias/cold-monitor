@@ -43,7 +43,8 @@ describe('POST /sessions/password', () => {
     })
 
     expect(response.statusCode).toBe(400)
-    expect(response.json().message).toMatch(/social login/i)
+    // Must not reveal that the address has an account.
+    expect(response.json()).toMatchObject({ message: 'Invalid credentials.' })
   })
 
   it('returns 400 when password is incorrect', async () => {

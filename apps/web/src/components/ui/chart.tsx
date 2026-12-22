@@ -69,10 +69,17 @@ function ChartContainer({
   )
 }
 
+// These values are written into a <style> element as raw text.
+const CSS_IDENTIFIER = /^[\w-]+$/
+const CSS_COLOR = /^[\w\s#%.,()/-]+$/
+
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(
-    ([, config]) => config.theme || config.color,
+    ([key, config]) =>
+      CSS_IDENTIFIER.test(key) && (config.theme || config.color),
   )
+
+  const chartId = id.replace(/[^\w-]/g, '')
 
   if (!colorConfig.length) {
     return null
@@ -84,13 +91,13 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
         __html: Object.entries(THEMES)
           .map(
             ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
+${prefix} [data-chart=${chartId}] {
 ${colorConfig
   .map(([key, itemConfig]) => {
     const color =
       itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
       itemConfig.color
-    return color ? `  --color-${key}: ${color};` : null
+    return color && CSS_COLOR.test(color) ? `  --color-${key}: ${color};` : null
   })
   .join('\n')}
 }

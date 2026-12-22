@@ -94,3 +94,21 @@ describe('POST /organizations/:slug/notification-settings/test-email', () => {
     expect(sendEmailMock).not.toHaveBeenCalled()
   })
 })
+
+it.each([
+  [20, true],
+  [21, false],
+])('accepts %s recipients: %s', async (count, accepted) => {
+  prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
+  sendEmailMock.mockResolvedValue({ success: true, id: 'msg-1' })
+  const recipients = Array.from({ length: count }, (_, i) => `u${i}@b.com`)
+  const app = await buildTestApp(testEmailNotification)
+  const response = await app.inject({
+    method: 'POST',
+    url: '/organizations/acme/notification-settings/test-email',
+    headers: authHeaders(await signToken(app, { sub: uuid('user') })),
+    payload: { recipients },
+  })
+  expect(response.statusCode < 400).toBe(accepted)
+  if (!accepted) expect(response.statusCode).toBe(400)
+})

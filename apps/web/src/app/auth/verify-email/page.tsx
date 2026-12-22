@@ -16,6 +16,18 @@ const outcomes: Record<
     description: 'Pronto! Agora você já pode aceitar convites de organizações.',
     succeeded: true,
   },
+  'signed-out': {
+    title: 'Entre para confirmar',
+    description:
+      'Por segurança, entre na sua conta e abra o link do e-mail novamente. Se você não criou esta conta, ignore o e-mail.',
+    succeeded: false,
+  },
+  'other-account': {
+    title: 'Link de outra conta',
+    description:
+      'Este link pertence a outra conta. Entre com a conta que recebeu o e-mail e abra o link novamente.',
+    succeeded: false,
+  },
   invalid: {
     title: 'Link inválido ou expirado',
     description:
@@ -29,6 +41,15 @@ const outcomes: Record<
   },
 }
 
+const defaultNextStep = { href: '/auth/profile', label: 'Ir para o meu perfil' }
+
+const nextSteps: Partial<
+  Record<ConfirmEmailOutcome, { href: string; label: string }>
+> = {
+  verified: { href: '/', label: 'Ir para o painel' },
+  'signed-out': { href: '/auth/sign-in', label: 'Entrar na minha conta' },
+}
+
 export default async function VerifyEmailPage({
   searchParams,
 }: {
@@ -39,6 +60,7 @@ export default async function VerifyEmailPage({
     typeof code === 'string' ? code : undefined,
   )
   const { title, description, succeeded } = outcomes[outcome]
+  const nextStep = nextSteps[outcome] ?? defaultNextStep
   const Icon = succeeded ? CheckCircle : XCircle
 
   return (
@@ -52,9 +74,7 @@ export default async function VerifyEmailPage({
           }
         />
         <Button asChild className="w-full">
-          <Link href={succeeded ? '/' : '/auth/profile'}>
-            {succeeded ? 'Ir para o painel' : 'Ir para o meu perfil'}
-          </Link>
+          <Link href={nextStep.href}>{nextStep.label}</Link>
         </Button>
       </CardContent>
     </Card>

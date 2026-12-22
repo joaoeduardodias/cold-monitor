@@ -9,8 +9,6 @@ export function requestEmailVerification() {
 export function confirmEmailVerification(code: string) {
   return api.post('email-verification/confirm', {
     ...options,
-    // The link may be opened while signed in to another account.
-    headers: { 'X-Skip-Auth': 'true' },
     json: { code },
   })
 }

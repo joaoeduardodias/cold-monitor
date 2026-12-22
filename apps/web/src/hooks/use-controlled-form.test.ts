@@ -129,3 +129,13 @@ it('requires distinct limits and accepts a negative decimal lower bound and zero
     }).success,
   ).toBe(true)
 })
+
+it.each([
+  [20, true],
+  [21, false],
+])('accepts %s recipients at a time: %s', (count, accepted) => {
+  const emails = Array.from({ length: count }, (_, i) => `u${i}@b.com`).join()
+  expect(
+    inviteSchema.safeParse({ emails, role: 'viewer', message: '' }).success,
+  ).toBe(accepted)
+})

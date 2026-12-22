@@ -4,6 +4,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
 import { auth } from '@/http/middlewares/auth'
+import { inviteRateLimit } from '@/http/rate-limit'
 import { prisma } from '@/lib/prisma'
 import { getUserPermissions } from '@/utils/get-user-permissions'
 
@@ -20,6 +21,7 @@ export async function createInvite(app: FastifyInstance) {
     .post(
       '/organizations/:slug/invites',
       {
+        config: inviteRateLimit,
         schema: {
           tags: ['Invites'],
           summary: 'Create a new invite.',

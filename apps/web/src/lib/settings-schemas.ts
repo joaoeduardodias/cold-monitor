@@ -17,6 +17,8 @@ export function parseRecipients(value: string) {
     .map((item) => item.trim().toLowerCase())
     .filter(Boolean)
 }
+const MAX_RECIPIENTS = 20
+const recipientsMessage = `Informe de 1 a ${MAX_RECIPIENTS} e-mails válidos.`
 const recipients = z
   .string()
   .trim()
@@ -24,9 +26,10 @@ const recipients = z
     const addresses = parseRecipients(value)
     return (
       addresses.length > 0 &&
+      addresses.length <= MAX_RECIPIENTS &&
       addresses.every((address) => email.safeParse(address).success)
     )
-  }, 'Informe um ou mais e-mails válidos.')
+  }, recipientsMessage)
 
 export const inviteSchema = z.object({
   emails: recipients,
@@ -46,7 +49,7 @@ export const notificationSchema = z
     (data) =>
       !data.emailEnabled || recipients.safeParse(data.emailRecipients).success,
     {
-      message: 'Informe um ou mais e-mails válidos.',
+      message: recipientsMessage,
       path: ['emailRecipients'],
     },
   )

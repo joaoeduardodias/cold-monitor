@@ -20,8 +20,18 @@ export type UserModel = runtime.Types.Result.DefaultSelection<Prisma.$UserPayloa
 
 export type AggregateUser = {
   _count: UserCountAggregateOutputType | null
+  _avg: UserAvgAggregateOutputType | null
+  _sum: UserSumAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
   _max: UserMaxAggregateOutputType | null
+}
+
+export type UserAvgAggregateOutputType = {
+  sessionVersion: number | null
+}
+
+export type UserSumAggregateOutputType = {
+  sessionVersion: number | null
 }
 
 export type UserMinAggregateOutputType = {
@@ -34,6 +44,7 @@ export type UserMinAggregateOutputType = {
   updatedAt: Date | null
   onboardingCompletedAt: Date | null
   emailVerifiedAt: Date | null
+  sessionVersion: number | null
 }
 
 export type UserMaxAggregateOutputType = {
@@ -46,6 +57,7 @@ export type UserMaxAggregateOutputType = {
   updatedAt: Date | null
   onboardingCompletedAt: Date | null
   emailVerifiedAt: Date | null
+  sessionVersion: number | null
 }
 
 export type UserCountAggregateOutputType = {
@@ -58,9 +70,18 @@ export type UserCountAggregateOutputType = {
   updatedAt: number
   onboardingCompletedAt: number
   emailVerifiedAt: number
+  sessionVersion: number
   _all: number
 }
 
+
+export type UserAvgAggregateInputType = {
+  sessionVersion?: true
+}
+
+export type UserSumAggregateInputType = {
+  sessionVersion?: true
+}
 
 export type UserMinAggregateInputType = {
   id?: true
@@ -72,6 +93,7 @@ export type UserMinAggregateInputType = {
   updatedAt?: true
   onboardingCompletedAt?: true
   emailVerifiedAt?: true
+  sessionVersion?: true
 }
 
 export type UserMaxAggregateInputType = {
@@ -84,6 +106,7 @@ export type UserMaxAggregateInputType = {
   updatedAt?: true
   onboardingCompletedAt?: true
   emailVerifiedAt?: true
+  sessionVersion?: true
 }
 
 export type UserCountAggregateInputType = {
@@ -96,6 +119,7 @@ export type UserCountAggregateInputType = {
   updatedAt?: true
   onboardingCompletedAt?: true
   emailVerifiedAt?: true
+  sessionVersion?: true
   _all?: true
 }
 
@@ -137,6 +161,18 @@ export type UserAggregateArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: UserAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: UserSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: UserMinAggregateInputType
@@ -167,6 +203,8 @@ export type UserGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
   take?: number
   skip?: number
   _count?: UserCountAggregateInputType | true
+  _avg?: UserAvgAggregateInputType
+  _sum?: UserSumAggregateInputType
   _min?: UserMinAggregateInputType
   _max?: UserMaxAggregateInputType
 }
@@ -181,7 +219,10 @@ export type UserGroupByOutputType = {
   updatedAt: Date
   onboardingCompletedAt: Date | null
   emailVerifiedAt: Date | null
+  sessionVersion: number
   _count: UserCountAggregateOutputType | null
+  _avg: UserAvgAggregateOutputType | null
+  _sum: UserSumAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
   _max: UserMaxAggregateOutputType | null
 }
@@ -214,6 +255,7 @@ export type UserWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   onboardingCompletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   emailVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  sessionVersion?: Prisma.IntFilter<"User"> | number
   accounts?: Prisma.AccountListRelationFilter
   member_on?: Prisma.MemberListRelationFilter
   organizations?: Prisma.OrganizationListRelationFilter
@@ -233,6 +275,7 @@ export type UserOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   onboardingCompletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  sessionVersion?: Prisma.SortOrder
   accounts?: Prisma.AccountOrderByRelationAggregateInput
   member_on?: Prisma.MemberOrderByRelationAggregateInput
   organizations?: Prisma.OrganizationOrderByRelationAggregateInput
@@ -255,6 +298,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   onboardingCompletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   emailVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  sessionVersion?: Prisma.IntFilter<"User"> | number
   accounts?: Prisma.AccountListRelationFilter
   member_on?: Prisma.MemberListRelationFilter
   organizations?: Prisma.OrganizationListRelationFilter
@@ -274,9 +318,12 @@ export type UserOrderByWithAggregationInput = {
   updatedAt?: Prisma.SortOrder
   onboardingCompletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  sessionVersion?: Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
+  _avg?: Prisma.UserAvgOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
   _min?: Prisma.UserMinOrderByAggregateInput
+  _sum?: Prisma.UserSumOrderByAggregateInput
 }
 
 export type UserScalarWhereWithAggregatesInput = {
@@ -292,6 +339,7 @@ export type UserScalarWhereWithAggregatesInput = {
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   onboardingCompletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   emailVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+  sessionVersion?: Prisma.IntWithAggregatesFilter<"User"> | number
 }
 
 export type UserCreateInput = {
@@ -304,6 +352,7 @@ export type UserCreateInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   member_on?: Prisma.MemberCreateNestedManyWithoutUserInput
   organizations?: Prisma.OrganizationCreateNestedManyWithoutOwnersInput
@@ -323,6 +372,7 @@ export type UserUncheckedCreateInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   member_on?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput
   organizations?: Prisma.OrganizationUncheckedCreateNestedManyWithoutOwnersInput
@@ -342,6 +392,7 @@ export type UserUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   member_on?: Prisma.MemberUpdateManyWithoutUserNestedInput
   organizations?: Prisma.OrganizationUpdateManyWithoutOwnersNestedInput
@@ -361,6 +412,7 @@ export type UserUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   member_on?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput
   organizations?: Prisma.OrganizationUncheckedUpdateManyWithoutOwnersNestedInput
@@ -380,6 +432,7 @@ export type UserCreateManyInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
 }
 
 export type UserUpdateManyMutationInput = {
@@ -392,6 +445,7 @@ export type UserUpdateManyMutationInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type UserUncheckedUpdateManyInput = {
@@ -404,6 +458,7 @@ export type UserUncheckedUpdateManyInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type UserCountOrderByAggregateInput = {
@@ -416,6 +471,11 @@ export type UserCountOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   onboardingCompletedAt?: Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrder
+  sessionVersion?: Prisma.SortOrder
+}
+
+export type UserAvgOrderByAggregateInput = {
+  sessionVersion?: Prisma.SortOrder
 }
 
 export type UserMaxOrderByAggregateInput = {
@@ -428,6 +488,7 @@ export type UserMaxOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   onboardingCompletedAt?: Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrder
+  sessionVersion?: Prisma.SortOrder
 }
 
 export type UserMinOrderByAggregateInput = {
@@ -440,6 +501,11 @@ export type UserMinOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   onboardingCompletedAt?: Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrder
+  sessionVersion?: Prisma.SortOrder
+}
+
+export type UserSumOrderByAggregateInput = {
+  sessionVersion?: Prisma.SortOrder
 }
 
 export type UserScalarRelationFilter = {
@@ -466,6 +532,14 @@ export type DateTimeFieldUpdateOperationsInput = {
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
+}
+
+export type IntFieldUpdateOperationsInput = {
+  set?: number
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 export type UserCreateNestedOneWithoutTokensInput = {
@@ -578,6 +652,7 @@ export type UserCreateWithoutTokensInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   member_on?: Prisma.MemberCreateNestedManyWithoutUserInput
   organizations?: Prisma.OrganizationCreateNestedManyWithoutOwnersInput
@@ -596,6 +671,7 @@ export type UserUncheckedCreateWithoutTokensInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   member_on?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput
   organizations?: Prisma.OrganizationUncheckedCreateNestedManyWithoutOwnersInput
@@ -630,6 +706,7 @@ export type UserUpdateWithoutTokensInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   member_on?: Prisma.MemberUpdateManyWithoutUserNestedInput
   organizations?: Prisma.OrganizationUpdateManyWithoutOwnersNestedInput
@@ -648,6 +725,7 @@ export type UserUncheckedUpdateWithoutTokensInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   member_on?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput
   organizations?: Prisma.OrganizationUncheckedUpdateManyWithoutOwnersNestedInput
@@ -666,6 +744,7 @@ export type UserCreateWithoutAccountsInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   member_on?: Prisma.MemberCreateNestedManyWithoutUserInput
   organizations?: Prisma.OrganizationCreateNestedManyWithoutOwnersInput
   tokens?: Prisma.TokenCreateNestedManyWithoutUserInput
@@ -684,6 +763,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   member_on?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput
   organizations?: Prisma.OrganizationUncheckedCreateNestedManyWithoutOwnersInput
   tokens?: Prisma.TokenUncheckedCreateNestedManyWithoutUserInput
@@ -718,6 +798,7 @@ export type UserUpdateWithoutAccountsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   member_on?: Prisma.MemberUpdateManyWithoutUserNestedInput
   organizations?: Prisma.OrganizationUpdateManyWithoutOwnersNestedInput
   tokens?: Prisma.TokenUpdateManyWithoutUserNestedInput
@@ -736,6 +817,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   member_on?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput
   organizations?: Prisma.OrganizationUncheckedUpdateManyWithoutOwnersNestedInput
   tokens?: Prisma.TokenUncheckedUpdateManyWithoutUserNestedInput
@@ -754,6 +836,7 @@ export type UserCreateWithoutMember_onInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   organizations?: Prisma.OrganizationCreateNestedManyWithoutOwnersInput
   tokens?: Prisma.TokenCreateNestedManyWithoutUserInput
@@ -772,6 +855,7 @@ export type UserUncheckedCreateWithoutMember_onInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   organizations?: Prisma.OrganizationUncheckedCreateNestedManyWithoutOwnersInput
   tokens?: Prisma.TokenUncheckedCreateNestedManyWithoutUserInput
@@ -806,6 +890,7 @@ export type UserUpdateWithoutMember_onInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   organizations?: Prisma.OrganizationUpdateManyWithoutOwnersNestedInput
   tokens?: Prisma.TokenUpdateManyWithoutUserNestedInput
@@ -824,6 +909,7 @@ export type UserUncheckedUpdateWithoutMember_onInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   organizations?: Prisma.OrganizationUncheckedUpdateManyWithoutOwnersNestedInput
   tokens?: Prisma.TokenUncheckedUpdateManyWithoutUserNestedInput
@@ -842,6 +928,7 @@ export type UserCreateWithoutOrganizationsInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   member_on?: Prisma.MemberCreateNestedManyWithoutUserInput
   tokens?: Prisma.TokenCreateNestedManyWithoutUserInput
@@ -860,6 +947,7 @@ export type UserUncheckedCreateWithoutOrganizationsInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   member_on?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput
   tokens?: Prisma.TokenUncheckedCreateNestedManyWithoutUserInput
@@ -894,6 +982,7 @@ export type UserUpdateWithoutOrganizationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   member_on?: Prisma.MemberUpdateManyWithoutUserNestedInput
   tokens?: Prisma.TokenUpdateManyWithoutUserNestedInput
@@ -912,6 +1001,7 @@ export type UserUncheckedUpdateWithoutOrganizationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   member_on?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput
   tokens?: Prisma.TokenUncheckedUpdateManyWithoutUserNestedInput
@@ -930,6 +1020,7 @@ export type UserCreateWithoutInvitesInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   member_on?: Prisma.MemberCreateNestedManyWithoutUserInput
   organizations?: Prisma.OrganizationCreateNestedManyWithoutOwnersInput
@@ -948,6 +1039,7 @@ export type UserUncheckedCreateWithoutInvitesInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   member_on?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput
   organizations?: Prisma.OrganizationUncheckedCreateNestedManyWithoutOwnersInput
@@ -982,6 +1074,7 @@ export type UserUpdateWithoutInvitesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   member_on?: Prisma.MemberUpdateManyWithoutUserNestedInput
   organizations?: Prisma.OrganizationUpdateManyWithoutOwnersNestedInput
@@ -1000,6 +1093,7 @@ export type UserUncheckedUpdateWithoutInvitesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   member_on?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput
   organizations?: Prisma.OrganizationUncheckedUpdateManyWithoutOwnersNestedInput
@@ -1018,6 +1112,7 @@ export type UserCreateWithoutCollectorDevicesInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   member_on?: Prisma.MemberCreateNestedManyWithoutUserInput
   organizations?: Prisma.OrganizationCreateNestedManyWithoutOwnersInput
@@ -1036,6 +1131,7 @@ export type UserUncheckedCreateWithoutCollectorDevicesInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   member_on?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput
   organizations?: Prisma.OrganizationUncheckedCreateNestedManyWithoutOwnersInput
@@ -1070,6 +1166,7 @@ export type UserUpdateWithoutCollectorDevicesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   member_on?: Prisma.MemberUpdateManyWithoutUserNestedInput
   organizations?: Prisma.OrganizationUpdateManyWithoutOwnersNestedInput
@@ -1088,6 +1185,7 @@ export type UserUncheckedUpdateWithoutCollectorDevicesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   member_on?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput
   organizations?: Prisma.OrganizationUncheckedUpdateManyWithoutOwnersNestedInput
@@ -1106,6 +1204,7 @@ export type UserCreateWithoutAlertReadLogsInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   member_on?: Prisma.MemberCreateNestedManyWithoutUserInput
   organizations?: Prisma.OrganizationCreateNestedManyWithoutOwnersInput
@@ -1124,6 +1223,7 @@ export type UserUncheckedCreateWithoutAlertReadLogsInput = {
   updatedAt?: Date | string
   onboardingCompletedAt?: Date | string | null
   emailVerifiedAt?: Date | string | null
+  sessionVersion?: number
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   member_on?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput
   organizations?: Prisma.OrganizationUncheckedCreateNestedManyWithoutOwnersInput
@@ -1158,6 +1258,7 @@ export type UserUpdateWithoutAlertReadLogsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   member_on?: Prisma.MemberUpdateManyWithoutUserNestedInput
   organizations?: Prisma.OrganizationUpdateManyWithoutOwnersNestedInput
@@ -1176,6 +1277,7 @@ export type UserUncheckedUpdateWithoutAlertReadLogsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   onboardingCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   member_on?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput
   organizations?: Prisma.OrganizationUncheckedUpdateManyWithoutOwnersNestedInput
@@ -1279,6 +1381,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   updatedAt?: boolean
   onboardingCompletedAt?: boolean
   emailVerifiedAt?: boolean
+  sessionVersion?: boolean
   accounts?: boolean | Prisma.User$accountsArgs<ExtArgs>
   member_on?: boolean | Prisma.User$member_onArgs<ExtArgs>
   organizations?: boolean | Prisma.User$organizationsArgs<ExtArgs>
@@ -1299,6 +1402,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   updatedAt?: boolean
   onboardingCompletedAt?: boolean
   emailVerifiedAt?: boolean
+  sessionVersion?: boolean
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1311,6 +1415,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   updatedAt?: boolean
   onboardingCompletedAt?: boolean
   emailVerifiedAt?: boolean
+  sessionVersion?: boolean
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectScalar = {
@@ -1323,9 +1428,10 @@ export type UserSelectScalar = {
   updatedAt?: boolean
   onboardingCompletedAt?: boolean
   emailVerifiedAt?: boolean
+  sessionVersion?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "passwordHash" | "avatarUrl" | "createdAt" | "updatedAt" | "onboardingCompletedAt" | "emailVerifiedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "passwordHash" | "avatarUrl" | "createdAt" | "updatedAt" | "onboardingCompletedAt" | "emailVerifiedAt" | "sessionVersion", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   accounts?: boolean | Prisma.User$accountsArgs<ExtArgs>
   member_on?: boolean | Prisma.User$member_onArgs<ExtArgs>
@@ -1360,6 +1466,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     updatedAt: Date
     onboardingCompletedAt: Date | null
     emailVerifiedAt: Date | null
+    sessionVersion: number
   }, ExtArgs["result"]["user"]>
   composites: {}
 }
@@ -1799,6 +1906,7 @@ export interface UserFieldRefs {
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly onboardingCompletedAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly emailVerifiedAt: Prisma.FieldRef<"User", 'DateTime'>
+  readonly sessionVersion: Prisma.FieldRef<"User", 'Int'>
 }
     
 

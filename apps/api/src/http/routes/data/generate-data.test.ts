@@ -120,3 +120,24 @@ describe('POST /organizations/:orgSlug/instruments/:instrumentId/generateData', 
     expect(saveInstrumentDataMock).toHaveBeenCalledOnce()
   })
 })
+
+it.each([
+  ['2026-04-03', 201],
+  ['2026-04-04', 400],
+])('limits each generation to 92 days: until %s returns %s', async (endDate, status) => {
+  saveInstrumentDataMock.mockClear()
+  prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
+  prismaMock.instrument.findUnique.mockResolvedValue({
+    id: uuid('inst'),
+    type: 'TEMPERATURE',
+  })
+  const app = await buildTestApp(generateData)
+  const response = await app.inject({
+    method: 'POST',
+    url: route,
+    headers: authHeaders(await signToken(app, { sub: uuid('user') })),
+    payload: { startDate: '2026-01-01', endDate, variation: 0.5 },
+  })
+  expect(response.statusCode).toBe(status)
+  expect(saveInstrumentDataMock.mock.calls.length > 0).toBe(status === 201)
+})

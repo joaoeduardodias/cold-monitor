@@ -86,3 +86,78 @@ describe('PUT /organizations/:slug', () => {
     expect(prismaMock.organization.update).toHaveBeenCalledOnce()
   })
 })
+
+describe('PUT /organizations/:slug domain auto-join', () => {
+  const verifiedOwner = { email: 'jane@acme.com', emailVerifiedAt: new Date() }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    prismaMock.organization.findFirst.mockResolvedValue(null)
+    prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
+  })
+
+  async function update(payload: Record<string, unknown>) {
+    const app = await buildTestApp(updateOrganization)
+    return app.inject({
+      method: 'PUT',
+      url: '/organizations/acme',
+      headers: authHeaders(await signToken(app, { sub: uuid('user') })),
+      payload: { name: 'Acme', ...payload },
+    })
+  }
+
+  it('refuses it when the owner has not proven the domain', async () => {
+    prismaMock.user.findUnique.mockResolvedValue({
+      ...verifiedOwner,
+      emailVerifiedAt: null,
+    })
+    const response = await update({
+      domain: 'acme.com',
+      shouldAttachUsersByDomain: true,
+    })
+    expect(response.statusCode).toBe(400)
+    expect(prismaMock.organization.update).not.toHaveBeenCalled()
+  })
+
+  it('accepts it when the owner has a verified address there', async () => {
+    prismaMock.user.findUnique.mockResolvedValue(verifiedOwner)
+    const response = await update({
+      domain: 'acme.com',
+      shouldAttachUsersByDomain: true,
+    })
+    expect(response.statusCode).toBe(204)
+  })
+
+  it('refuses a new unproven domain while auto-join stays enabled', async () => {
+    const member = asMember('ADMIN')
+    prismaMock.member.findFirst.mockResolvedValue({
+      ...member,
+      organization: {
+        ...member.organization,
+        domain: 'acme.com',
+        shouldAttachUsersByDomain: true,
+      },
+    })
+    prismaMock.user.findUnique.mockResolvedValue(verifiedOwner)
+    const response = await update({ domain: 'victim.com' })
+    expect(response.statusCode).toBe(400)
+  })
+
+  it('still lets an organization with auto-join be renamed', async () => {
+    const member = asMember('ADMIN')
+    prismaMock.member.findFirst.mockResolvedValue({
+      ...member,
+      organization: {
+        ...member.organization,
+        domain: 'acme.com',
+        shouldAttachUsersByDomain: true,
+      },
+    })
+    const response = await update({
+      name: 'Renamed',
+      domain: 'acme.com',
+      shouldAttachUsersByDomain: true,
+    })
+    expect(response.statusCode).toBe(204)
+  })
+})

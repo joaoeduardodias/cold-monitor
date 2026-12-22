@@ -74,7 +74,9 @@ export default async function InstrumentPage({
     ...data.tableDataPressure,
     ...data.chartDataTemperature,
     ...data.chartDataPressure,
-  ].sort((a, b) => toDateMs(b.createdAt) - toDateMs(a.createdAt))[0]
+  ]
+    .filter((point) => !point.isEstimated)
+    .sort((a, b) => toDateMs(b.createdAt) - toDateMs(a.createdAt))[0]
 
   const currentValue = latestDataPoint?.data ?? null
   const lastUpdated = latestDataPoint

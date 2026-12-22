@@ -1,3 +1,5 @@
+export const MAX_EMAIL_RECIPIENTS = 20
+
 export const DEFAULT_EMAIL_TEMPLATE = `Alerta ColdMonitor
 
 Câmara: {chamber_name}

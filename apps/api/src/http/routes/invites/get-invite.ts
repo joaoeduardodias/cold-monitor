@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { prisma } from '@/lib/prisma'
 import { maskEmail } from '@/utils/mask-email'
-import { userSession } from '@/utils/user-session'
+import { assertCurrentSession, userSession } from '@/utils/user-session'
 
 import { NotFoundError } from '../_errors/not-found-error'
 
@@ -93,7 +93,9 @@ export async function getInvite(app: FastifyInstance) {
 async function isInvitedUser(request: FastifyRequest, inviteEmail: string) {
   let userId: string
   try {
-    userId = userSession.parse(await request.jwtVerify()).sub
+    const session = userSession.parse(await request.jwtVerify())
+    await assertCurrentSession(session)
+    userId = session.sub
   } catch {
     // The route is public: a missing or invalid token means an anonymous visitor.
     return false

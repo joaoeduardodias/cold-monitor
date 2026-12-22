@@ -14,6 +14,9 @@ import { BadRequestError } from '../_errors/bad-request-error'
 import { NotFoundError } from '../_errors/not-found-error'
 import { UnauthorizedError } from '../_errors/unauthorized-error'
 
+// Every five minutes of the period is stored in the same request.
+const MAX_PERIOD_MS = 92 * 24 * 60 * 60 * 1000
+
 export async function generateData(app: FastifyInstance) {
   app
     .withTypeProvider<ZodTypeProvider>()
@@ -92,6 +95,10 @@ export async function generateData(app: FastifyInstance) {
           throw new BadRequestError(
             'Data inicial deve ser menor que a data final.',
           )
+        }
+
+        if (endDate.getTime() - startDate.getTime() > MAX_PERIOD_MS) {
+          throw new BadRequestError('Gere no máximo 92 dias por vez.')
         }
 
         const generatedData = generateInstrumentData({

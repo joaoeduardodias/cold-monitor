@@ -163,3 +163,24 @@ describe('PUT /organizations/:orgSlug/instruments', () => {
     },
   )
 })
+
+it.each(['OPERATOR', 'EDITOR'] as const)(
+  'prevents %s from changing instrument limits',
+  async (role) => {
+    prismaMock.instrument.updateMany.mockClear()
+    prismaMock.member.findFirst.mockResolvedValue(asMember(role))
+    prismaMock.$transaction.mockImplementationOnce(
+      async (callback: (tx: typeof prismaMock) => Promise<unknown>) =>
+        callback(prismaMock),
+    )
+    const app = await buildTestApp(updateInstrument)
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/organizations/acme/instruments',
+      headers: authHeaders(await signToken(app, { sub: uuid('user') })),
+      payload: { instruments: [{ ...item, maxValue: 999 }] },
+    })
+    expect(response.statusCode).toBe(401)
+    expect(prismaMock.instrument.updateMany).not.toHaveBeenCalled()
+  },
+)

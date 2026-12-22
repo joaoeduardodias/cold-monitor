@@ -83,3 +83,44 @@ describe('POST /organization', () => {
     expect(sendEmailMock).toHaveBeenCalledOnce()
   })
 })
+
+describe('POST /organization domain auto-join', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    prismaMock.organization.findUnique.mockResolvedValue(null)
+    prismaMock.organization.create.mockResolvedValue({
+      id: uuid('org'),
+      name: 'Acme',
+      slug: 'acme',
+    })
+  })
+
+  async function create(user: { email: string; emailVerifiedAt: Date | null }, domain: string) {
+    prismaMock.user.findUnique.mockResolvedValue({ name: 'Jane', ...user })
+    const app = await buildTestApp(createOrganization)
+    return app.inject({
+      method: 'POST',
+      url: '/organization',
+      headers: authHeaders(await signToken(app, { sub: uuid('user') })),
+      payload: { name: 'Acme', domain, shouldAttachUsersByDomain: true },
+    })
+  }
+
+  it.each([
+    ['an unverified email', 'jane@acme.com', null, 'acme.com'],
+    ['an email of another domain', 'jane@evil.com', new Date(), 'acme.com'],
+    ['a public email provider', 'jane@gmail.com', new Date(), 'gmail.com'],
+  ])('refuses it for %s', async (_label, email, emailVerifiedAt, domain) => {
+    const response = await create({ email, emailVerifiedAt }, domain)
+    expect(response.statusCode).toBe(400)
+    expect(prismaMock.organization.create).not.toHaveBeenCalled()
+  })
+
+  it('accepts the verified domain of the owner', async () => {
+    const response = await create(
+      { email: 'Jane@Acme.com', emailVerifiedAt: new Date() },
+      'acme.com',
+    )
+    expect(response.statusCode).toBe(201)
+  })
+})

@@ -213,6 +213,12 @@ function formatChartTooltipLabel(timestampIso: string) {
   return chartTooltipFormatter.format(new Date(timestampIso)).replace(',', '')
 }
 
+function isFieldEstimated(reading: Reading, field: MetricField) {
+  return field === 'temperature'
+    ? reading.temperature !== null && reading.temperaturePointId === null
+    : reading.pressure !== null && reading.pressurePointId === null
+}
+
 function getStatusColor(status: string) {
   switch (status) {
     case 'normal':
@@ -225,6 +231,9 @@ function getStatusColor(status: string) {
       return ''
   }
 }
+
+const estimatedNote =
+  '* Valor estimado: sem leitura do sensor no intervalo, repete a última conhecida.'
 
 export function HistoryTable({
   id,
@@ -445,7 +454,8 @@ export function HistoryTable({
           status: getReadingStatus(point.data, existing?.pressure ?? null),
           originalTemperature: existing?.originalTemperature,
           originalPressure: existing?.originalPressure,
-          temperaturePointId: point.id,
+          // Estimated values are not stored, so there is nothing to edit.
+          temperaturePointId: point.isEstimated ? null : point.id,
           pressurePointId: existing?.pressurePointId ?? null,
           temperatureUpdatedUserAt: point.updatedUserAt,
           pressureUpdatedUserAt: existing?.pressureUpdatedUserAt ?? null,
@@ -473,7 +483,7 @@ export function HistoryTable({
           originalTemperature: existing?.originalTemperature,
           originalPressure: existing?.originalPressure,
           temperaturePointId: existing?.temperaturePointId ?? null,
-          pressurePointId: point.id,
+          pressurePointId: point.isEstimated ? null : point.id,
           temperatureUpdatedUserAt: existing?.temperatureUpdatedUserAt ?? null,
           pressureUpdatedUserAt: point.updatedUserAt,
         })
@@ -728,8 +738,11 @@ export function HistoryTable({
     const timeColW = `${(pairWidthMm * 0.62).toFixed(1)}mm`
     const valColW = `${(pairWidthMm * 0.38).toFixed(1)}mm`
 
+    const metricField: MetricField = isPressure ? 'pressure' : 'temperature'
+
     const formatVal = (r: Reading) =>
-      formatNumber(isPressure ? r.pressure : r.temperature, 1)
+      formatNumber(r[metricField], 1) +
+      (isFieldEstimated(r, metricField) ? '*' : '')
 
     const valueStyle = (s: string) => {
       if (s === 'warning') return 'color:#b45309;font-weight:600'
@@ -788,6 +801,7 @@ export function HistoryTable({
       ${chartBlock}
       <p class="section-title">Dados do Histórico</p>
       ${tablesHTML}
+      ${filteredReadings.some((r) => isFieldEstimated(r, metricField)) ? `<p class="footer">${estimatedNote}</p>` : ''}
       <p class="footer">Gerado em ${new Date().toLocaleString()}</p>
     `
 
@@ -928,14 +942,26 @@ export function HistoryTable({
     )
     if (currentIndex === -1) return
 
+    const nextField: MetricField =
+      instrumentType === 'PRESSURE' ? 'pressure' : 'temperature'
+    const isSelectable = (reading: Reading | undefined) =>
+      reading !== undefined && !isFieldEstimated(reading, nextField)
+
     let nextReading: Reading | undefined
 
     if (direction === 'up' || direction === 'down') {
       const delta = direction === 'down' ? 1 : -1
-      const nextIndex =
-        (currentIndex + delta + paginatedReadings.length) %
-        paginatedReadings.length
-      nextReading = paginatedReadings[nextIndex]
+      const total = paginatedReadings.length
+      for (let step = 1; step <= total; step += 1) {
+        const candidate =
+          paginatedReadings[
+            (currentIndex + delta * step + total * step) % total
+          ]
+        if (isSelectable(candidate)) {
+          nextReading = candidate
+          break
+        }
+      }
     } else {
       const rowIndex = currentIndex % compactRowCount
       const currentColumnIndex = Math.floor(currentIndex / compactRowCount)
@@ -947,7 +973,7 @@ export function HistoryTable({
           compactColumnCount
         const candidate =
           paginatedReadings[nextColumnIndex * compactRowCount + rowIndex]
-        if (candidate) {
+        if (isSelectable(candidate)) {
           nextReading = candidate
           break
         }
@@ -956,8 +982,6 @@ export function HistoryTable({
 
     if (!nextReading) return
 
-    const nextField: MetricField =
-      instrumentType === 'PRESSURE' ? 'pressure' : 'temperature'
     const nextValue = getFieldValue(nextReading, nextField)
 
     if (nextValue === null) return
@@ -1835,12 +1859,16 @@ export function HistoryTable({
                       const rowEdited =
                         isFieldEdited(reading, 'temperature') ||
                         isFieldEdited(reading, 'pressure')
-                      const rowOrigin = rowEdited
-                        ? 'Editado'
-                        : reading.temperatureUpdatedUserAt ||
-                            reading.pressureUpdatedUserAt
-                          ? 'Ajustado'
-                          : 'Original'
+                      const isEstimated = isFieldEstimated(reading, metricField)
+                      const isEditable = canEditHistory && !isEstimated
+                      const rowOrigin = isEstimated
+                        ? 'Estimado'
+                        : rowEdited
+                          ? 'Editado'
+                          : reading.temperatureUpdatedUserAt ||
+                              reading.pressureUpdatedUserAt
+                            ? 'Ajustado'
+                            : 'Original'
                       const value = getFieldValue(reading, metricField)
 
                       return [
@@ -1855,7 +1883,7 @@ export function HistoryTable({
                           key={`value-${reading.id}`}
                           className="h-10 border-r border-slate-200 px-1.5 py-1 text-right last:border-r-0"
                           title={
-                            canEditHistory
+                            isEditable
                               ? `Status: ${reading.status} | Origem: ${rowOrigin} | Duplo clique para editar`
                               : `Status: ${reading.status} | Origem: ${rowOrigin}`
                           }
@@ -1874,7 +1902,7 @@ export function HistoryTable({
                               />
                             ) : (
                               <div
-                                className={`group flex h-8 items-center justify-end gap-1 rounded px-1.5 transition-colors ${canEditHistory ? 'cursor-pointer hover:bg-blue-50' : ''} ${getStatusColor(reading.status)}`}
+                                className={`group flex h-8 items-center justify-end gap-1 rounded px-1.5 transition-colors ${isEditable ? 'cursor-pointer hover:bg-blue-50' : ''} ${getStatusColor(reading.status)}`}
                                 onDoubleClick={() =>
                                   handleCellDoubleClick(reading, metricField)
                                 }
@@ -1883,12 +1911,15 @@ export function HistoryTable({
                                   className={
                                     isFieldEdited(reading, metricField)
                                       ? 'font-semibold text-sky-700'
-                                      : 'font-semibold'
+                                      : isEstimated
+                                        ? 'italic opacity-70'
+                                        : 'font-semibold'
                                   }
                                 >
                                   {formatNumber(value, 1)}
+                                  {isEstimated && '*'}
                                 </span>
-                                {canEditHistory && (
+                                {isEditable && (
                                   <Edit className="h-3 w-3 text-slate-400 opacity-0 transition-opacity group-hover:opacity-100" />
                                 )}
                               </div>
@@ -1904,6 +1935,8 @@ export function HistoryTable({
           </TableBody>
         </Table>
       </div>
+
+      <p className="text-muted-foreground text-xs">{estimatedNote}</p>
 
       <div className="flex items-center justify-between">
         <div className="text-muted-foreground text-sm">

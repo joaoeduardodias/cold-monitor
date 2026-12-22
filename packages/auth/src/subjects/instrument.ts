@@ -8,7 +8,10 @@ export const instrumentSubject = z.tuple([
     z.literal('get'),
     z.literal('read'),
     z.literal('create'),
+    // Send commands to the equipment.
     z.literal('update'),
+    // Change the registration: limits, type, order, pairs.
+    z.literal('configure'),
     z.literal('delete'),
   ]),
   z.union([z.literal('Instrument'), instrumentSchema]),

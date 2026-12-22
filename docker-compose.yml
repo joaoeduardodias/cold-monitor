@@ -5,9 +5,8 @@ services:
     image: bitnami/postgresql:latest
     ports:
       # Local development only: never publish the database on every interface.
-      # The default credentials are dev-only and match the DATABASE_URL in .env.example.
       - '127.0.0.1:5432:5432'
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-docker}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-docker}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       - POSTGRES_DB=cold-monitor

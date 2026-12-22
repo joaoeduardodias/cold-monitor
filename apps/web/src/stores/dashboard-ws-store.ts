@@ -1,9 +1,9 @@
 'use client'
 
-import { getCookie } from 'cookies-next'
 import { create } from 'zustand'
 
 import type { DashboardWsMessage } from '@/components/instrument-grid.types'
+import { createDashboardTicket } from '@/http/notifications/create-dashboard-ticket'
 
 type MessageListener = (message: DashboardWsMessage) => void
 
@@ -99,17 +99,21 @@ export const useDashboardWsStore = create<DashboardWsStore>((set, get) => ({
     if (shouldOpenSocket && ws) {
       const ownedSocket = ws
 
-      ownedSocket.onopen = () => {
-        const token = getCookie('token')
-        ownedSocket.send(
-          JSON.stringify({
-            type: 'AUTH',
-            payload: {
-              organizationId,
-              token: typeof token === 'string' ? token : undefined,
-            },
-          }),
-        )
+      ownedSocket.onopen = async () => {
+        try {
+          const { ticket } = await createDashboardTicket()
+          if (ownedSocket.readyState !== WebSocket.OPEN) return
+
+          ownedSocket.send(
+            JSON.stringify({
+              type: 'AUTH',
+              payload: { organizationId, token: ticket },
+            }),
+          )
+        } catch {
+          ownedSocket.close()
+          return
+        }
 
         setConnectionState(set, organizationId, (current) => ({
           ...current,

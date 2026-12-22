@@ -84,3 +84,28 @@ describe('PUT /organizations/:slug/notification-settings', () => {
     expect(prismaMock.notificationSettings.upsert).not.toHaveBeenCalled()
   })
 })
+
+it.each([
+  [20, true],
+  [21, false],
+])('accepts %s recipients: %s', async (count, accepted) => {
+  prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
+  prismaMock.notificationSettings.upsert.mockResolvedValue({})
+  const recipients = Array.from({ length: count }, (_, i) => `u${i}@b.com`)
+  const app = await buildTestApp(updateNotificationSettings)
+  const response = await app.inject({
+    method: 'PUT',
+    url: '/organizations/acme/notification-settings',
+    headers: authHeaders(await signToken(app, { sub: uuid('user') })),
+    payload: {
+        emailEnabled: true,
+        emailRecipients: recipients,
+        pushEnabled: true,
+        criticalAlerts: true,
+        warningAlerts: true,
+        emailTemplate: 'x',
+      },
+  })
+  expect(response.statusCode < 400).toBe(accepted)
+  if (!accepted) expect(response.statusCode).toBe(400)
+})

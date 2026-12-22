@@ -3,6 +3,8 @@ import { api } from '../api'
 export type InstrumentDataPoint = {
   id: string
   data: number
+  /** Fills a gap between readings; no sensor measured it. */
+  isEstimated: boolean
   updatedUserAt: string | null
   createdAt: string
   updatedAt: string

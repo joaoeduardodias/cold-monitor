@@ -1,7 +1,7 @@
 import fastifyRateLimit from '@fastify/rate-limit'
 import { expect, it, vi } from 'vitest'
 
-import { buildTestApp, makePrismaMock } from '@/test/helpers'
+import { authHeaders, buildTestApp, makePrismaMock, uuid } from '@/test/helpers'
 
 const prismaMock = makePrismaMock()
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }))
@@ -73,3 +73,70 @@ it('limits collector exchanges per IP before verifying the token', async () => {
     await app.close()
   }
 })
+
+it.each([
+  ['test-email', 5],
+  ['invites', 20],
+  ['organization', 5],
+  ['profile', 10],
+] as const)(
+  'limits %s per user no matter how the token is presented',
+  async (route, max) => {
+    const { testEmailNotification } =
+      await import('./routes/notifications/test-email-notification')
+    const { createInvite } = await import('./routes/invites/create-invite')
+    const { createOrganization } =
+      await import('./routes/orgs/create-organization')
+    const { updateProfile } = await import('./routes/auth/update-profile')
+    // No membership and no user: the handlers refuse, the attempts still count.
+    prismaMock.member.findFirst.mockReset().mockResolvedValue(null)
+    prismaMock.user.findUnique.mockReset().mockResolvedValue(null)
+    const app = await buildTestApp(async (server) => {
+      await server.register(fastifyRateLimit, { global: false })
+      await server.register(testEmailNotification)
+      await server.register(createInvite)
+      await server.register(createOrganization)
+      await server.register(updateProfile)
+    })
+    const requests = {
+      'test-email': {
+        method: 'POST',
+        url: '/organizations/acme/notification-settings/test-email',
+        payload: { recipients: ['a@example.test'] },
+      },
+      invites: {
+        method: 'POST',
+        url: '/organizations/acme/invites',
+        payload: { email: 'a@example.test', role: 'VIEWER' },
+      },
+      organization: {
+        method: 'POST',
+        url: '/organization',
+        payload: { name: 'Acme' },
+      },
+      profile: {
+        method: 'PUT',
+        url: '/profile',
+        payload: { name: 'Jane', email: 'a@example.test', avatarUrl: null },
+      },
+    } as const
+    const send = (sub: string, attempt: number) => {
+      // A fresh signature and a different scheme casing on every attempt.
+      const token = app.jwt.sign({ sub, attempt })
+      return app.inject({
+        ...requests[route],
+        headers: attempt % 2 ? authHeaders(token) : { authorization: `bearer ${token}` },
+      })
+    }
+    try {
+      for (let attempt = 0; attempt < max; attempt++) {
+        const { statusCode } = await send(uuid('user'), attempt)
+        expect([401, 404]).toContain(statusCode)
+      }
+      expect((await send(uuid('user'), max)).statusCode).toBe(429)
+      expect((await send(uuid('other'), 1)).statusCode).not.toBe(429)
+    } finally {
+      await app.close()
+    }
+  },
+)

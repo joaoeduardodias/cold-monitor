@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { buildTestApp, makePrismaMock, uuid } from '@/test/helpers'
+import {
+  authHeaders,
+  buildTestApp,
+  makePrismaMock,
+  signToken,
+  uuid,
+} from '@/test/helpers'
 
 const prismaMock = makePrismaMock()
 
@@ -17,11 +23,12 @@ function verificationToken(createdAt = new Date()) {
   return { id: code, type: 'EMAIL_VERIFICATION', userId, createdAt }
 }
 
-async function confirm() {
+async function confirm(sub: string | null = userId) {
   const app = await buildTestApp(confirmEmailVerification)
   return app.inject({
     method: 'POST',
     url: '/email-verification/confirm',
+    headers: sub ? authHeaders(await signToken(app, { sub })) : undefined,
     payload: { code },
   })
 }
@@ -91,14 +98,20 @@ describe('POST /email-verification/confirm', () => {
 
   it('attaches the verified user, inactive, to the organization of their domain', async () => {
     prismaMock.token.findUnique.mockResolvedValue(verificationToken())
-    prismaMock.organization.findUnique.mockResolvedValue({ id: uuid('org') })
+    prismaMock.organization.findUnique.mockResolvedValue({
+      id: uuid('org'),
+      owners: { email: 'owner@acme.com', emailVerifiedAt: new Date() },
+    })
 
     const response = await confirm()
 
     expect(response.statusCode).toBe(204)
     expect(prismaMock.organization.findUnique).toHaveBeenCalledWith({
       where: { domain: 'acme.com', shouldAttachUsersByDomain: true },
-      select: { id: true },
+      select: {
+        id: true,
+        owners: { select: { email: true, emailVerifiedAt: true } },
+      },
     })
     expect(prismaMock.member.upsert).toHaveBeenCalledWith({
       where: {
@@ -107,5 +120,31 @@ describe('POST /email-verification/confirm', () => {
       create: { organizationId: uuid('org'), userId, isActive: false },
       update: {},
     })
+  })
+
+  it('returns 401 without a session', async () => {
+    prismaMock.token.findUnique.mockResolvedValue(verificationToken())
+    const response = await confirm(null)
+    expect(response.statusCode).toBe(401)
+    expect(prismaMock.user.update).not.toHaveBeenCalled()
+  })
+
+  it('refuses a link that belongs to another account and keeps the token', async () => {
+    prismaMock.token.findUnique.mockResolvedValue(verificationToken())
+    const response = await confirm(uuid('other'))
+    expect(response.statusCode).toBe(403)
+    expect(prismaMock.token.delete).not.toHaveBeenCalled()
+    expect(prismaMock.user.update).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['unverified', { email: 'owner@acme.com', emailVerifiedAt: null }],
+    ['outside the domain', { email: 'x@evil.com', emailVerifiedAt: new Date() }],
+  ])('does not attach to an organization whose owner is %s', async (_label, owners) => {
+    prismaMock.token.findUnique.mockResolvedValue(verificationToken())
+    prismaMock.organization.findUnique.mockResolvedValue({ id: uuid('org'), owners })
+    const response = await confirm()
+    expect(response.statusCode).toBe(204)
+    expect(prismaMock.member.upsert).not.toHaveBeenCalled()
   })
 })

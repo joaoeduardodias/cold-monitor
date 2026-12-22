@@ -7,7 +7,7 @@ import { UnauthorizedError } from '@/http/routes/_errors/unauthorized-error'
 import { prisma } from '@/lib/prisma'
 import { getUserPermissions } from '@/utils/get-user-permissions'
 
-import { DEFAULT_EMAIL_TEMPLATE } from './_defaults'
+import { DEFAULT_EMAIL_TEMPLATE, MAX_EMAIL_RECIPIENTS } from './_defaults'
 
 export async function updateNotificationSettings(app: FastifyInstance) {
   app
@@ -26,7 +26,7 @@ export async function updateNotificationSettings(app: FastifyInstance) {
           }),
           body: z.object({
             emailEnabled: z.boolean(),
-            emailRecipients: z.array(z.email()),
+            emailRecipients: z.array(z.email()).max(MAX_EMAIL_RECIPIENTS),
             pushEnabled: z.boolean(),
             criticalAlerts: z.boolean(),
             warningAlerts: z.boolean(),

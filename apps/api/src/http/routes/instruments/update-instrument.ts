@@ -68,7 +68,7 @@ export async function updateInstrument(app: FastifyInstance) {
                 organization_id: organization.id,
               })
 
-              if (cannot('update', authInstrument)) {
+              if (cannot('configure', authInstrument)) {
                 throw new UnauthorizedError(
                   `You're not allowed to update this instrument.`,
                 )

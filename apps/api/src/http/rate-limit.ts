@@ -37,12 +37,23 @@ export const deviceRateLimit = {
   rateLimit: { ...rateLimitDefaults, max: 20 },
 }
 
-// Each request sends an email, so a signed-in user gets only a few per window.
-export const verificationEmailRateLimit = {
-  rateLimit: {
-    ...rateLimitDefaults,
-    max: 3,
-    keyGenerator: ({ headers, ip }: FastifyRequest) =>
-      headers.authorization ? 'auth:' + headers.authorization : 'ip:' + ip,
-  },
+// These requests send email. Counting by user, not by Authorization header,
+// means that a new token or another spelling of the header changes nothing.
+function emailRateLimit(max: number) {
+  return {
+    rateLimit: {
+      ...rateLimitDefaults,
+      max,
+      // Runs after the auth middleware has prepared the request.
+      hook: 'preHandler' as const,
+      keyGenerator: async (request: FastifyRequest) =>
+        'user:' + (await request.getCurrentUserId()),
+    },
+  }
 }
+
+export const verificationEmailRateLimit = emailRateLimit(3)
+export const testEmailRateLimit = emailRateLimit(5)
+export const organizationRateLimit = emailRateLimit(5)
+export const profileRateLimit = emailRateLimit(10)
+export const inviteRateLimit = emailRateLimit(20)

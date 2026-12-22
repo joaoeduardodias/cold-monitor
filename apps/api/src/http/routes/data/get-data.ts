@@ -6,19 +6,11 @@ import { z } from 'zod'
 import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
 import { convertToUTC } from '@/utils/date-timezone-converter'
-import { filterByInterval } from '@/utils/filter-by-interval'
+import { filterByInterval, type IntervalPoint } from '@/utils/filter-by-interval'
 import { getUserPermissions } from '@/utils/get-user-permissions'
 
 import { NotFoundError } from '../_errors/not-found-error'
 import { UnauthorizedError } from '../_errors/unauthorized-error'
-
-interface InstrumentData {
-  id: string
-  createdAt: Date
-  updatedAt: Date
-  editData: number
-  userEditData: string | null
-}
 
 const ResponseType = {
   JOIN: 'JOIN',
@@ -26,29 +18,49 @@ const ResponseType = {
   PRESSURE: 'PRESSURE',
 } as const
 
-function mapData(data: InstrumentData[]) {
+function mapData(data: IntervalPoint[]) {
   return data.map((item) => ({
     id: item.id,
     data: item.editData,
     updatedUserAt: item.userEditData,
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
+    isEstimated: item.isEstimated,
   }))
 }
 
-async function getFilteredData(params: {
-  data: InstrumentData[]
-  instrumentId: string
-  interval: number
-  endDate: Date
-}) {
-  return filterByInterval({
-    data: params.data,
-    instrumentId: params.instrumentId,
-    intervalMinutes: params.interval,
-    endDate: params.endDate,
+const MAX_PERIOD_MS = 366 * 24 * 60 * 60 * 1000
+// One year at five minutes, the smallest interval offered by the web app.
+const MAX_POINTS_PER_SERIES = 110_000
+
+const intervalMinutes = z.coerce.number().int().min(1).max(1440)
+
+const historyQuery = z
+  .object({
+    startDate: z.coerce.date(),
+    endDate: z.coerce.date(),
+    chartVariation: intervalMinutes,
+    tableVariation: intervalMinutes.nullish(),
   })
-}
+  .refine(({ startDate, endDate }) => startDate <= endDate, {
+    path: ['endDate'],
+    message: 'A data final deve ser igual ou posterior à data inicial.',
+  })
+  .refine(
+    ({ startDate, endDate }) =>
+      endDate.getTime() - startDate.getTime() <= MAX_PERIOD_MS,
+    { path: ['endDate'], message: 'O período máximo é de um ano.' },
+  )
+  .refine(
+    ({ startDate, endDate, chartVariation, tableVariation }) =>
+      (endDate.getTime() - startDate.getTime()) / 60_000 <=
+      MAX_POINTS_PER_SERIES *
+        Math.min(chartVariation, tableVariation ?? chartVariation),
+    {
+      path: ['chartVariation'],
+      message: 'Use um intervalo maior ou um período menor.',
+    },
+  )
 
 export async function getData(app: FastifyInstance) {
   app
@@ -66,12 +78,7 @@ export async function getData(app: FastifyInstance) {
             orgSlug: z.string(),
             instrumentSlug: z.string(),
           }),
-          querystring: z.object({
-            startDate: z.coerce.date(),
-            endDate: z.coerce.date(),
-            chartVariation: z.coerce.number(),
-            tableVariation: z.coerce.number().nullish(),
-          }),
+          querystring: historyQuery,
           response: {
             200: z.object({
               data: z.object({
@@ -98,7 +105,7 @@ export async function getData(app: FastifyInstance) {
         const { membership, organization } = await request.getUserMembership(orgSlug)
         const { cannot } = getUserPermissions(userId, membership.role)
 
-        if (cannot('get', 'InstrumentData')) {
+        if (cannot('read', 'InstrumentData')) {
           throw new UnauthorizedError(
             `You're not allowed to see this instrument data.`,
           )
@@ -136,17 +143,15 @@ export async function getData(app: FastifyInstance) {
           })
 
         if (instrument) {
-          const chartData = await getFilteredData({
+          const chartData = filterByInterval({
             data: instrument.data,
-            instrumentId: instrument.id,
-            interval: chartVariation,
+            intervalMinutes: chartVariation,
             endDate,
           })
 
-          const tableData = await getFilteredData({
+          const tableData = filterByInterval({
             data: instrument.data,
-            instrumentId: instrument.id,
-            interval: tableVariation ?? chartVariation,
+            intervalMinutes: tableVariation ?? chartVariation,
             endDate,
           })
 
@@ -215,37 +220,33 @@ export async function getData(app: FastifyInstance) {
         )
 
         const [chartTemp, tableTemp] = temperatureInstrument
-          ? await Promise.all([
-            getFilteredData({
+          ? [
+            filterByInterval({
               data: temperatureInstrument.data,
-              instrumentId: temperatureInstrument.id,
-              interval: chartVariation,
+              intervalMinutes: chartVariation,
               endDate,
             }),
-            getFilteredData({
+            filterByInterval({
               data: temperatureInstrument.data,
-              instrumentId: temperatureInstrument.id,
-              interval: tableVariation ?? chartVariation,
+              intervalMinutes: tableVariation ?? chartVariation,
               endDate,
             }),
-          ])
+          ]
           : [[], []]
 
         const [chartPress, tablePress] = pressureInstrument
-          ? await Promise.all([
-            getFilteredData({
+          ? [
+            filterByInterval({
               data: pressureInstrument.data,
-              instrumentId: pressureInstrument.id,
-              interval: chartVariation,
+              intervalMinutes: chartVariation,
               endDate,
             }),
-            getFilteredData({
+            filterByInterval({
               data: pressureInstrument.data,
-              instrumentId: pressureInstrument.id,
-              interval: tableVariation ?? chartVariation,
+              intervalMinutes: tableVariation ?? chartVariation,
               endDate,
             }),
-          ])
+          ]
           : [[], []]
 
         return reply.send({

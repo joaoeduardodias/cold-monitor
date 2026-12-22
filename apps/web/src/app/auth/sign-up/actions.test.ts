@@ -35,6 +35,7 @@ it('starts a session with the fields submitted by the registration form', async 
   expect(set).toHaveBeenCalledWith('token', 'test-token', {
     path: '/',
     maxAge: 604800,
+    httpOnly: true,
     sameSite: 'lax',
     secure: false,
   })

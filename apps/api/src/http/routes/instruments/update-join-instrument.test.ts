@@ -85,3 +85,21 @@ describe('PUT /organizations/:slug/joinInstrument', () => {
     expect(response.statusCode).toBe(204)
   })
 })
+
+it('prevents operators from redefining joined instruments', async () => {
+  prismaMock.joinInstrument.updateMany.mockClear()
+  prismaMock.member.findFirst.mockResolvedValue(asMember('OPERATOR'))
+  prismaMock.$transaction.mockImplementationOnce(
+    async (callback: (tx: typeof prismaMock) => Promise<unknown>) =>
+      callback(prismaMock),
+  )
+  const app = await buildTestApp(updateJoinInstrument)
+  const response = await app.inject({
+    method: 'PUT',
+    url: '/organizations/acme/joinInstrument',
+    headers: authHeaders(await signToken(app, { sub: uuid('user') })),
+    payload: { joinInstruments: [item] },
+  })
+  expect(response.statusCode).toBe(401)
+  expect(prismaMock.joinInstrument.updateMany).not.toHaveBeenCalled()
+})

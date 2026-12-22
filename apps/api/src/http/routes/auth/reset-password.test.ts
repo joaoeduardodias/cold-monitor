@@ -129,3 +129,24 @@ describe('POST /password/reset', () => {
     expect(response.statusCode).toBe(400)
   })
 })
+
+it('ends every session opened before the password reset', async () => {
+  prismaMock.$transaction.mockResolvedValue([])
+  prismaMock.token.findUnique.mockResolvedValue(recoverToken())
+  prismaMock.user.update.mockClear()
+  const app = await buildTestApp(resetPassword)
+
+  await app.inject({
+    method: 'POST',
+    url: '/password/reset',
+    payload: { code: 'token-1', password: 'newpass123' },
+  })
+
+  expect(prismaMock.user.update).toHaveBeenCalledWith({
+    where: { id: 'user-1' },
+    data: {
+      passwordHash: expect.any(String),
+      sessionVersion: { increment: 1 },
+    },
+  })
+})

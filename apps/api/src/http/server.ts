@@ -15,6 +15,7 @@ import {
 import websocketPlugin from '@/plugins/fastify-websocket'
 
 import { assertStrongJwtSecret } from '@/utils/assert-strong-jwt-secret'
+import { isLocalEnvironment } from '@/utils/is-local-environment'
 
 import { errorHandler } from './error-handler'
 import { swaggerSchemaTransform, swaggerTransformObject } from './swagger'
@@ -67,6 +68,7 @@ import { getOrganization } from './routes/orgs/get-organization'
 import { getOrganizations } from './routes/orgs/get-organizations'
 import { updateOrganization } from './routes/orgs/update-organization'
 import { agentWs } from './routes/ws/agent'
+import { createDashboardTicket } from './routes/ws/create-dashboard-ticket'
 import { dashboardWs } from './routes/ws/dashboard'
 const app = fastify().withTypeProvider<ZodTypeProvider>()
 app.setSerializerCompiler(serializerCompiler)
@@ -78,17 +80,17 @@ app.register(fastifyCors, {
   allowedHeaders: ['Authorization', 'Content-Type'],
 })
 
-const isProduction = process.env.NODE_ENV === 'production'
+const isLocal = isLocalEnvironment(process.env.NODE_ENV)
 
-// Development and tests use local secrets; production must refuse to start
-// with one that could be brute-forced or guessed.
-if (isProduction) {
+// Development and tests use local secrets; any other environment must refuse
+// to start with one that could be brute-forced or guessed.
+if (!isLocal) {
   assertStrongJwtSecret(env.JWT_SECRET)
 }
 
 app.register(fastifyHelmet, {
   // Swagger UI requires inline scripts only in development.
-  contentSecurityPolicy: isProduction ? true : {
+  contentSecurityPolicy: !isLocal ? true : {
     directives: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", "'unsafe-inline'"],
@@ -125,7 +127,7 @@ app.register(fastifySwagger, {
   transformObject: swaggerTransformObject,
 } as any)
 
-if (!isProduction) {
+if (isLocal) {
   app.register(fastifySwaggerUi, {
     routePrefix: '/docs',
   })
@@ -189,6 +191,7 @@ app.register(getData)
 app.register(generateData)
 app.register(updateData)
 
+app.register(createDashboardTicket)
 app.register(dashboardWs)
 app.register(agentWs)
 
