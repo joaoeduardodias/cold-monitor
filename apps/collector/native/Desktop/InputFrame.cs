@@ -6,13 +6,16 @@ internal sealed class InputFrame : Panel
 {
     readonly TextBox input;
 
-    public InputFrame(TextBox input)
+    readonly string? glyph;
+
+    public InputFrame(TextBox input, string? glyph = null)
     {
         this.input = input;
+        this.glyph = glyph;
         DoubleBuffered = true;
         ResizeRedraw = true;
         TabStop = false;
-        Padding = new Padding(12, 10, 12, 10);
+        Padding = new Padding(glyph == null ? 12 : 38, 10, 12, 10);
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
         input.BorderStyle = BorderStyle.None;
@@ -48,13 +51,7 @@ internal sealed class InputFrame : Panel
         var height = ClientSize.Height - 2 * scale;
         if (width < diameter || height < diameter) return;
 
-        using var path = new GraphicsPath();
-        path.AddArc(scale, scale, diameter, diameter, 180, 90);
-        path.AddArc(scale + width - diameter, scale, diameter, diameter, 270, 90);
-        path.AddArc(scale + width - diameter, scale + height - diameter, diameter, diameter, 0, 90);
-        path.AddArc(scale, scale + height - diameter, diameter, diameter, 90, 90);
-        path.CloseFigure();
-
+        using var path = RoundedBorder.Create(width, height, scale);
         var border = SystemInformation.HighContrast
             ? (input.Focused ? SystemColors.Highlight : SystemColors.WindowText)
             : (input.Focused ? Color.FromArgb(26, 87, 200) : Color.FromArgb(184, 199, 218));
@@ -63,5 +60,27 @@ internal sealed class InputFrame : Panel
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         e.Graphics.FillPath(fill, path);
         e.Graphics.DrawPath(pen, path);
+        if (glyph == null) return;
+        using var font = new Font("Segoe MDL2 Assets", 11);
+        var bounds = new Rectangle(0, 0, Padding.Left, Height);
+        TextRenderer.DrawText(e.Graphics, glyph, font, bounds,
+            SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(81, 101, 129),
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+    }
+}
+
+internal static class RoundedBorder
+{
+    public static GraphicsPath Create(float width, float height, float scale)
+    {
+        var diameter = 16 * scale;
+        var path = new GraphicsPath();
+        path.AddArc(scale, scale, diameter, diameter, 180, 90);
+        path.AddArc(scale + width - diameter, scale, diameter, diameter, 270, 90);
+        path.AddArc(scale + width - diameter, scale + height - diameter, diameter, diameter, 0, 90);
+        path.AddArc(scale, scale + height - diameter, diameter, diameter, 90, 90);
+        path.CloseFigure();
+
+        return path;
     }
 }

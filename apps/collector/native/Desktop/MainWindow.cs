@@ -2,18 +2,18 @@ using System.Net.WebSockets;
 
 namespace Collector;
 
-public sealed class MainWindow : Form
+public sealed partial class MainWindow : Form
 {
     readonly Vault vault;
     Settings settings;
     readonly TextBox url = new() { PlaceholderText = "https://servidor:8002/api/v1" };
-    readonly TextBox user = new();
+    readonly TextBox user = new() { Name = "user" };
     readonly TextBox password = new() { Name = "password", UseSystemPasswordChar = true };
     readonly TextBox setup = new() { Name = "setup", UseSystemPasswordChar = true };
-    readonly Label status = new() { AutoSize = true, MaximumSize = new Size(440, 0), ForeColor = Color.MidnightBlue };
-    readonly Button toggle = new() { Name = "toggle", AutoSize = true, Text = "Iniciar envio",
-        BackColor = Color.FromArgb(26, 87, 200), ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
-    readonly Button test = new() { Text = "Testar conexão", AutoSize = true };
+    readonly Label status = new() { Name = "status", AutoSize = false, Height = 40 };
+    readonly StateBadge state = new() { Name = "state", AutoSize = true, Anchor = AnchorStyles.Right };
+    readonly ActionButton toggle = new() { Name = "toggle" };
+    readonly ActionButton test = new() { Text = "Testar conexão", Glyph = "\uE839" };
     readonly ToolStripMenuItem trayToggle = new("Iniciar envio");
     readonly NotifyIcon tray = new() { Text = "Cold Monitor", Icon = SystemIcons.Application };
     readonly ContextMenuStrip menu = new();
@@ -28,36 +28,11 @@ public sealed class MainWindow : Form
         Text = "Cold Monitor • Coletor";
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Segoe UI", 10);
-        BackColor = Color.White;
-        ClientSize = new Size(514, 554);
-        MinimumSize = Size;
-        AutoScaleMode = AutoScaleMode.Dpi;
-        var panel = new TableLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(26), ColumnCount = 1 };
-        Controls.Add(panel);
-        var header = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top };
-        using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream("logo.png")!;
-        using var logo = Image.FromStream(stream);
-        header.Controls.Add(new PictureBox { Image = new Bitmap(logo), Size = new Size(44, 44), SizeMode = PictureBoxSizeMode.Zoom });
-        header.Controls.Add(new Label { Text = "Coletor Cold Monitor", AutoSize = true, Font = new Font(Font.FontFamily, 16, FontStyle.Bold), Margin = new Padding(8) });
-        panel.Controls.Add(header);
-        void Field(string label, TextBox input)
-        {
-            panel.Controls.Add(new Label { Text = label, AutoSize = true, Margin = new Padding(3, 12, 3, 2) });
-            input.AccessibleName = label;
-            panel.Controls.Add(new InputFrame(input) { Dock = DockStyle.Top });
-        }
-        Field("Endereço da API do Sitrad", url);
-        Field("Usuário do Sitrad", user);
-        Field("Senha do Sitrad", password);
-        Field("Token de ativação", setup);
-        var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, Margin = new Padding(0, 18, 0, 12) };
-        buttons.Controls.AddRange([test, toggle]);
-        panel.Controls.Add(buttons);
-        panel.Controls.Add(status);
+        BuildLayout();
         url.Text = settings.Url;
         user.Text = settings.User;
         UpdateHints();
-        status.Text = "Envio parado.";
+        SetState(false, false);
         test.Click += async (_, _) => await Start(true);
         toggle.Click += async (_, _) => await Toggle();
         trayToggle.Click += async (_, _) => await Toggle();
@@ -95,9 +70,12 @@ public sealed class MainWindow : Form
 
     void UpdateHints()
     {
-        password.PlaceholderText = settings.Password.Length == 0 ? "Informe a senha" : "Senha salva • preencha para substituir";
-        setup.PlaceholderText = settings.Device != null ? "Dispositivo vinculado • preencha para trocar" :
-            settings.SetupToken != null ? "Token salvo" : "Gere o token na página de download";
+        password.PlaceholderText = settings.Password.Length == 0 ? "Informe a senha" : "Salva • digite para trocar";
+        hint.Text = settings.Device != null || settings.SetupToken != null
+            ? "Preencha apenas para substituir o token atual."
+            : "Gere o token na página de download do coletor.";
+        setup.PlaceholderText = settings.Device != null ? "Dispositivo vinculado" :
+            settings.SetupToken != null ? "Token salvo" : "Cole o token de ativação";
     }
 
     void SetState(bool active, bool pending)
@@ -105,6 +83,7 @@ public sealed class MainWindow : Form
         busy = pending;
         test.Enabled = url.Enabled = user.Enabled = password.Enabled = setup.Enabled = !active && !pending;
         trayToggle.Enabled = toggle.Enabled = !pending;
+        UpdateAppearance(active, pending);
         trayToggle.Text = toggle.Text = active ? "Parar envio" : "Iniciar envio";
     }
 
