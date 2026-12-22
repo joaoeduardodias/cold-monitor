@@ -42,6 +42,7 @@ describe('DELETE /invites/:inviteId/reject', () => {
     prismaMock.user.findUnique.mockResolvedValue({
       id: uuid('user'),
       email: 'me@test.com',
+      emailVerifiedAt: new Date(),
     })
     prismaMock.invite.delete.mockResolvedValue({})
     const app = await buildTestApp(rejectInvite)
@@ -52,5 +53,29 @@ describe('DELETE /invites/:inviteId/reject', () => {
       headers: authHeaders(token),
     })
     expect(response.statusCode).toBe(204)
+  })
+
+  it('returns 403 while the user email is not verified', async () => {
+    prismaMock.invite.findUnique.mockResolvedValue({
+      id: uuid('inv'),
+      email: 'me@test.com',
+      organizationId: uuid('org'),
+      role: 'VIEWER',
+    })
+    prismaMock.user.findUnique.mockResolvedValue({
+      id: uuid('user'),
+      email: 'me@test.com',
+      emailVerifiedAt: null,
+    })
+    const app = await buildTestApp(rejectInvite)
+    const token = await signToken(app, { sub: uuid('user') })
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/invites/${uuid('inv')}/reject`,
+      headers: authHeaders(token),
+    })
+    expect(response.statusCode).toBe(403)
+    expect(response.json().message).toMatch(/verify your e-mail/i)
+    expect(prismaMock.invite.delete).not.toHaveBeenCalled()
   })
 })

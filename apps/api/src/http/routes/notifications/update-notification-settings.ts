@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { auth } from '@/http/middlewares/auth'
 import { UnauthorizedError } from '@/http/routes/_errors/unauthorized-error'
 import { prisma } from '@/lib/prisma'
+import { getUserPermissions } from '@/utils/get-user-permissions'
 
 import { DEFAULT_EMAIL_TEMPLATE } from './_defaults'
 
@@ -39,8 +40,9 @@ export async function updateNotificationSettings(app: FastifyInstance) {
       async (request, reply) => {
         const { slug } = request.params
         const { membership, organization } = await request.getUserMembership(slug)
+        const { cannot } = getUserPermissions(membership.userId, membership.role)
 
-        if (membership.role !== 'ADMIN' && membership.role !== 'EDITOR') {
+        if (cannot('update', 'Organization')) {
           throw new UnauthorizedError(`You're not allowed to update notification settings.`)
         }
 

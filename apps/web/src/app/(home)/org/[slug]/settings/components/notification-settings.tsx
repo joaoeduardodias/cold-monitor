@@ -94,11 +94,12 @@ export function NotificationSettings({
           nextSettings = {
             ...localSettings,
             emailEnabled: apiSettings.emailEnabled,
-            emailRecipients: apiSettings.emailRecipients.join('\n'),
+            emailRecipients: (apiSettings.emailRecipients ?? []).join('\n'),
             pushEnabled: apiSettings.pushEnabled,
             criticalAlerts: apiSettings.criticalAlerts,
             warningAlerts: apiSettings.warningAlerts,
-            emailTemplate: apiSettings.emailTemplate,
+            emailTemplate:
+              apiSettings.emailTemplate ?? localSettings.emailTemplate,
           }
         }
 

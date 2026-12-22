@@ -5,10 +5,17 @@ import { PrismaClient } from '../src/prisma/generated/client'
 
 import { hash } from 'bcryptjs'
 
+import { resolveSeedOptions } from '../src/utils/seed/resolve-seed-options'
+
+const PASSWORD_HASH_ROUNDS = 10
+
 const adapter = new PrismaPg({ connectionString: env.DATABASE_URL })
 const prisma = new PrismaClient({ adapter })
 
 async function seed() {
+  // Validate before touching the database: the next lines delete everything.
+  const { userPassword } = resolveSeedOptions(process.env)
+
   await prisma.alertReadLog.deleteMany()
   await prisma.collectorDevice.deleteMany()
   await prisma.notificationSettings.deleteMany()
@@ -22,7 +29,7 @@ async function seed() {
   await prisma.account.deleteMany()
   await prisma.user.deleteMany()
 
-  const passwordHash = await hash('123456', 1)
+  const passwordHash = await hash(userPassword, PASSWORD_HASH_ROUNDS)
 
   const user = await prisma.user.create({
     data: {

@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
+import { assertEmailVerified } from '@/utils/email-verification/assert-email-verified'
 
 import { NotFoundError } from '../_errors/not-found-error'
 
@@ -54,6 +55,8 @@ export async function getPendingInvites(app: FastifyInstance) {
         if (!user) {
           throw new NotFoundError('User not found.')
         }
+
+        assertEmailVerified(user)
 
         const invites = await prisma.invite.findMany({
           where: {

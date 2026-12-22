@@ -72,7 +72,10 @@ describe('PATCH /organizations/:slug/owner', () => {
 
   it('transfers ownership in a transaction', async () => {
     prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
-    prismaMock.member.findUnique.mockResolvedValue({ id: uuid('memb') })
+    prismaMock.member.findUnique.mockResolvedValue({
+      id: uuid('memb'),
+      isActive: true,
+    })
     prismaMock.$transaction.mockResolvedValue([{}, {}])
     const app = await buildTestApp(transferOrganization)
     const token = await signToken(app, { sub: uuid('user') })
@@ -84,5 +87,39 @@ describe('PATCH /organizations/:slug/owner', () => {
     })
     expect(response.statusCode).toBe(204)
     expect(prismaMock.$transaction).toHaveBeenCalledOnce()
+  })
+
+  it('returns 401 for an admin who is not the owner', async () => {
+    const member = asMember('ADMIN')
+    member.organization.ownerId = uuid('someone-else')
+    prismaMock.member.findFirst.mockResolvedValue(member)
+    const app = await buildTestApp(transferOrganization)
+    const token = await signToken(app, { sub: uuid('user') })
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/organizations/acme/owner',
+      headers: authHeaders(token),
+      payload: { transferToUserId: uuid('tgt') },
+    })
+    expect(response.statusCode).toBe(401)
+    expect(prismaMock.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('returns 400 if target member is inactive', async () => {
+    prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
+    prismaMock.member.findUnique.mockResolvedValue({
+      id: uuid('memb'),
+      isActive: false,
+    })
+    const app = await buildTestApp(transferOrganization)
+    const token = await signToken(app, { sub: uuid('user') })
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/organizations/acme/owner',
+      headers: authHeaders(token),
+      payload: { transferToUserId: uuid('tgt') },
+    })
+    expect(response.statusCode).toBe(400)
+    expect(prismaMock.$transaction).not.toHaveBeenCalled()
   })
 })

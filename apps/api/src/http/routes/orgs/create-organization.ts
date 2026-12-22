@@ -79,7 +79,7 @@ export async function createOrganization(app: FastifyInstance) {
           },
         })
 
-        const sendResult = await sendEmailWithValidation({
+        await sendEmailWithValidation({
           from: `${env.EMAIL_FROM_NAME} <${env.EMAIL_FROM_EMAIL}>`,
           to: [user.email],
           subject: `Empresa criada com sucesso: ${organization.name}`,
@@ -90,9 +90,6 @@ export async function createOrganization(app: FastifyInstance) {
           }),
         }, 'createOrganization')
 
-        if (!sendResult.success) {
-          console.error(sendResult.message)
-        }
 
         return reply.status(201).send({
           organizationId: organization.id,

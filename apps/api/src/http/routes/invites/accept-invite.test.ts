@@ -44,6 +44,7 @@ describe('POST /invites/:inviteId/accept', () => {
     prismaMock.user.findUnique.mockResolvedValue({
       id: uuid('user'),
       email: 'me@test.com',
+      emailVerifiedAt: new Date(),
     })
     const app = await buildTestApp(acceptInvite)
     const token = await signToken(app, { sub: uuid('user') })
@@ -65,6 +66,7 @@ describe('POST /invites/:inviteId/accept', () => {
     prismaMock.user.findUnique.mockResolvedValue({
       id: uuid('user'),
       email: 'me@test.com',
+      emailVerifiedAt: new Date(),
     })
     prismaMock.$transaction.mockResolvedValue([{}, {}])
     const app = await buildTestApp(acceptInvite)
@@ -76,5 +78,29 @@ describe('POST /invites/:inviteId/accept', () => {
     })
     expect(response.statusCode).toBe(204)
     expect(prismaMock.$transaction).toHaveBeenCalledOnce()
+  })
+
+  it('returns 403 while the user email is not verified', async () => {
+    prismaMock.invite.findUnique.mockResolvedValue({
+      id: uuid('inv'),
+      email: 'me@test.com',
+      organizationId: uuid('org'),
+      role: 'VIEWER',
+    })
+    prismaMock.user.findUnique.mockResolvedValue({
+      id: uuid('user'),
+      email: 'me@test.com',
+      emailVerifiedAt: null,
+    })
+    const app = await buildTestApp(acceptInvite)
+    const token = await signToken(app, { sub: uuid('user') })
+    const response = await app.inject({
+      method: 'POST',
+      url: `/invites/${uuid('inv')}/accept`,
+      headers: authHeaders(token),
+    })
+    expect(response.statusCode).toBe(403)
+    expect(response.json().message).toMatch(/verify your e-mail/i)
+    expect(prismaMock.$transaction).not.toHaveBeenCalled()
   })
 })

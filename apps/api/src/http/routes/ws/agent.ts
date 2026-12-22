@@ -611,7 +611,7 @@ Verifique o sistema imediatamente.`
                     .replaceAll('{limit_value}', String(nearestLimit))
                     .replaceAll('{timestamp}', timestamp)
 
-                  const sendResult = await sendEmailWithValidation(
+                  await sendEmailWithValidation(
                     {
                       from: `${env.EMAIL_FROM_NAME} <${env.EMAIL_FROM_EMAIL}>`,
                       to: settings!.emailRecipients,
@@ -621,9 +621,6 @@ Verifique o sistema imediatamente.`
                     'agentWs:instrument_Reading',
                   )
 
-                  if (!sendResult.success) {
-                    console.error(sendResult.message)
-                  }
                 }
               }
 

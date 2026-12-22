@@ -6,6 +6,7 @@ import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 
+import { EmailVerificationNotice } from '@/app/auth/verify-email/email-verification-notice'
 import { auth, isAuthenticated } from '@/auth/auth'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -80,21 +81,24 @@ export default async function InvitePage({ params }: InvitePageProps) {
 
   // As server actions abaixo são declarações hoisted: o TS não propaga para
   // dentro delas o estreitamento de `invite` feito acima.
-  const inviteEmail = invite.email
   const organizationSlug = invite.organization.slug
 
   const isUserAuthenticated = await isAuthenticated()
 
   let currentUserEmail = null
+  let isCurrentUserEmailVerified = false
 
   if (isUserAuthenticated) {
     const { user } = await auth()
 
     currentUserEmail = user.email
+    isCurrentUserEmailVerified = user.emailVerified
   }
 
-  const userIsAuthenticatedWithSameEmailFromInvite =
-    currentUserEmail === inviteEmail
+  const userIsAuthenticatedWithSameEmailFromInvite = invite.isForCurrentUser
+  // The API refuses invites until the address is confirmed.
+  const canAcceptInvite =
+    userIsAuthenticatedWithSameEmailFromInvite && isCurrentUserEmailVerified
 
   async function signInFromInvite() {
     'use server'
@@ -102,7 +106,7 @@ export default async function InvitePage({ params }: InvitePageProps) {
 
     cookiesStore.set('inviteId', inviteId)
 
-    redirect(`/auth/sign-in?email=${inviteEmail}`)
+    redirect('/auth/sign-in')
   }
 
   async function acceptInviteAction() {
@@ -150,7 +154,13 @@ export default async function InvitePage({ params }: InvitePageProps) {
           </form>
         )}
 
-        {userIsAuthenticatedWithSameEmailFromInvite && (
+        {userIsAuthenticatedWithSameEmailFromInvite &&
+          !isCurrentUserEmailVerified &&
+          currentUserEmail && (
+            <EmailVerificationNotice email={currentUserEmail} />
+          )}
+
+        {canAcceptInvite && (
           <form action={acceptInviteAction}>
             <Button type="submit" className="w-full">
               <CheckCircle className="mr-2 size-4" />

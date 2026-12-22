@@ -67,4 +67,19 @@ describe('DELETE /organizations/:slug', () => {
     expect(response.statusCode).toBe(204)
     expect(prismaMock.organization.delete).toHaveBeenCalledOnce()
   })
+
+  it('returns 401 for an admin who is not the owner', async () => {
+    const member = asMember('ADMIN')
+    member.organization.ownerId = uuid('someone-else')
+    prismaMock.member.findFirst.mockResolvedValue(member)
+    const app = await buildTestApp(shutdownOrganization)
+    const token = await signToken(app, { sub: uuid('user') })
+    const response = await app.inject({
+      method: 'DELETE',
+      url: '/organizations/acme',
+      headers: authHeaders(token),
+    })
+    expect(response.statusCode).toBe(401)
+    expect(prismaMock.organization.delete).not.toHaveBeenCalled()
+  })
 })

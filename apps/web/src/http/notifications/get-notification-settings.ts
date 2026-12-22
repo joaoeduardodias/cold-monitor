@@ -3,11 +3,12 @@ import { api } from '../api'
 export type NotificationSettingsResponse = {
   settings: {
     emailEnabled: boolean
-    emailRecipients: string[]
+    // Returned only to members who can manage the organization.
+    emailRecipients?: string[]
     pushEnabled: boolean
     criticalAlerts: boolean
     warningAlerts: boolean
-    emailTemplate: string
+    emailTemplate?: string
   }
 }
 

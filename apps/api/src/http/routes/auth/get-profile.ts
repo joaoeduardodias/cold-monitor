@@ -35,6 +35,7 @@ export async function getProfile(app: FastifyInstance) {
                 createdAt: z.date(),
                 updatedAt: z.date(),
                 onboardingCompletedAt: z.date().nullable(),
+                emailVerified: z.boolean(),
                 memberships: z.array(
                   z.object({
                     id: z.uuid(),
@@ -65,6 +66,7 @@ export async function getProfile(app: FastifyInstance) {
             createdAt: true,
             updatedAt: true,
             onboardingCompletedAt: true,
+            emailVerifiedAt: true,
             member_on: {
               select: {
                 id: true,
@@ -109,6 +111,7 @@ export async function getProfile(app: FastifyInstance) {
             createdAt: user.createdAt,
             updatedAt: user.updatedAt,
             onboardingCompletedAt: user.onboardingCompletedAt,
+            emailVerified: Boolean(user.emailVerifiedAt),
             memberships: user.member_on.map((membership) => ({
               id: membership.id,
               role: membership.role,

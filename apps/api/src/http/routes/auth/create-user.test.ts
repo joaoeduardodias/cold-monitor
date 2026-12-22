@@ -5,7 +5,12 @@ import { buildTestApp, makePrismaMock } from '@/test/helpers'
 
 const prismaMock = makePrismaMock()
 
+const sendEmailVerificationMock = vi.fn()
+
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }))
+vi.mock('@/utils/email-verification/send-email-verification', () => ({
+  sendEmailVerification: sendEmailVerificationMock,
+}))
 
 const { createUser } = await import('./create-user')
 
@@ -66,10 +71,14 @@ describe('POST /users', () => {
     expect(arg.data.member_on).toBeUndefined()
   })
 
-  it('attaches user to organization when domain matches', async () => {
+  it('does not join an organization by domain before the email is verified', async () => {
     prismaMock.user.findUnique.mockResolvedValueOnce(null)
     prismaMock.organization.findUnique.mockResolvedValue({ id: 'org-1' })
-    prismaMock.user.create.mockResolvedValue({ id: 'user-1' })
+    prismaMock.user.create.mockResolvedValue({
+      id: 'user-1',
+      email: 'john@acme.com',
+      name: 'John',
+    })
     const app = await buildTestApp(createUser)
 
     const response = await app.inject({
@@ -80,9 +89,38 @@ describe('POST /users', () => {
 
     expect(response.statusCode).toBe(201)
     const arg = prismaMock.user.create.mock.calls[0][0]
-    expect(arg.data.member_on).toEqual({
-      create: { organizationId: 'org-1', isActive: false },
+    expect(arg.data.member_on).toBeUndefined()
+    expect(arg.data.emailVerifiedAt).toBeUndefined()
+  })
+
+  it('sends the verification email after creating the account', async () => {
+    prismaMock.user.findUnique.mockResolvedValueOnce(null)
+    const created = { id: 'user-1', email: 'john@acme.com', name: 'John' }
+    prismaMock.user.create.mockResolvedValue(created)
+    const app = await buildTestApp(createUser)
+
+    await app.inject({
+      method: 'POST',
+      url: '/users',
+      payload: { name: 'John', email: 'john@acme.com', password: 'secret123' },
     })
+
+    expect(sendEmailVerificationMock).toHaveBeenCalledWith(created)
+  })
+
+  it('still creates the account when the verification email fails', async () => {
+    prismaMock.user.findUnique.mockResolvedValueOnce(null)
+    prismaMock.user.create.mockResolvedValue({ id: 'user-1', email: 'a@b.com', name: 'A' })
+    sendEmailVerificationMock.mockResolvedValueOnce({ success: false, message: 'x' })
+    const app = await buildTestApp(createUser)
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/users',
+      payload: { name: 'John', email: 'a@b.com', password: 'secret123' },
+    })
+
+    expect(response.statusCode).toBe(201)
   })
 
   it('returns 400 on invalid payload', async () => {

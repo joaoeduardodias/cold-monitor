@@ -14,7 +14,12 @@ function asMember(role: 'ADMIN' | 'EDITOR' | 'OPERATOR' | 'VIEWER') {
     role,
     organizationId: uuid('org'),
     userId: uuid('user'),
-    organization: { id: uuid('org'), slug: 'acme', name: 'Acme' },
+    organization: {
+      id: uuid('org'),
+      slug: 'acme',
+      name: 'Acme',
+      ownerId: uuid('owner'),
+    },
   }
 }
 
@@ -48,6 +53,10 @@ describe('PUT /organizations/:slug/members/:memberId', () => {
 
   it('updates member role when admin', async () => {
     prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
+    prismaMock.member.findUnique.mockResolvedValue({
+      id: uuid('m'),
+      userId: uuid('other'),
+    })
     prismaMock.member.update.mockResolvedValue({})
     const app = await buildTestApp(updateMember)
     const token = await signToken(app, { sub: uuid('user') })
@@ -58,5 +67,41 @@ describe('PUT /organizations/:slug/members/:memberId', () => {
       payload: { role: 'EDITOR' },
     })
     expect(response.statusCode).toBe(204)
+  })
+
+  it.each([
+    ['the organization owner', uuid('owner')],
+    ['the current user', uuid('user')],
+  ])('returns 400 when the target is %s', async (_label, targetUserId) => {
+    prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
+    prismaMock.member.findUnique.mockResolvedValue({
+      id: uuid('m'),
+      userId: targetUserId,
+    })
+    const app = await buildTestApp(updateMember)
+    const token = await signToken(app, { sub: uuid('user') })
+    const response = await app.inject({
+      method: 'PUT',
+      url: `/organizations/acme/members/${uuid('m')}`,
+      headers: authHeaders(token),
+      payload: { role: 'VIEWER' },
+    })
+    expect(response.statusCode).toBe(400)
+    expect(prismaMock.member.update).not.toHaveBeenCalled()
+  })
+
+  it('returns 404 when the member is not in the organization', async () => {
+    prismaMock.member.findFirst.mockResolvedValue(asMember('ADMIN'))
+    prismaMock.member.findUnique.mockResolvedValue(null)
+    const app = await buildTestApp(updateMember)
+    const token = await signToken(app, { sub: uuid('user') })
+    const response = await app.inject({
+      method: 'PUT',
+      url: `/organizations/acme/members/${uuid('m')}`,
+      headers: authHeaders(token),
+      payload: { role: 'VIEWER' },
+    })
+    expect(response.statusCode).toBe(404)
+    expect(prismaMock.member.update).not.toHaveBeenCalled()
   })
 })

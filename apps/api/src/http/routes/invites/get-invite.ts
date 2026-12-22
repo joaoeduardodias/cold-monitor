@@ -1,9 +1,11 @@
 import { roleSchema } from '@cold-monitor/auth'
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyRequest } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/prisma'
+import { maskEmail } from '@/utils/mask-email'
+import { userSession } from '@/utils/user-session'
 
 import { NotFoundError } from '../_errors/not-found-error'
 
@@ -22,7 +24,9 @@ export async function getInvite(app: FastifyInstance) {
           200: z.object({
             invite: z.object({
               id: z.uuid(),
-              email: z.email(),
+              // Masked: anyone holding the link can call this public route.
+              email: z.string(),
+              isForCurrentUser: z.boolean(),
               createdAt: z.date(),
               role: roleSchema,
               author: z
@@ -73,7 +77,36 @@ export async function getInvite(app: FastifyInstance) {
         throw new NotFoundError('Invite not found.')
       }
 
-      return { invite }
+      const { email, ...publicInvite } = invite
+
+      return {
+        invite: {
+          ...publicInvite,
+          email: maskEmail(email),
+          isForCurrentUser: await isInvitedUser(request, email),
+        },
+      }
     },
   )
+}
+
+async function isInvitedUser(request: FastifyRequest, inviteEmail: string) {
+  let userId: string
+  try {
+    userId = userSession.parse(await request.jwtVerify()).sub
+  } catch {
+    // The route is public: a missing or invalid token means an anonymous visitor.
+    return false
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { email: true },
+  })
+
+  return normalizeEmail(user?.email) === normalizeEmail(inviteEmail)
+}
+
+function normalizeEmail(email: string | undefined) {
+  return email?.trim().toLowerCase()
 }

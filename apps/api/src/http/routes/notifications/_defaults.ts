@@ -16,16 +16,3 @@ export const DEFAULT_NOTIFICATION_SETTINGS = {
   warningAlerts: true,
   emailTemplate: DEFAULT_EMAIL_TEMPLATE,
 }
-
-export type AlertType = 'critical' | 'warning'
-
-export function isAlertTypeEnabled(
-  alertType: AlertType,
-  settings: {
-    criticalAlerts: boolean
-    warningAlerts: boolean
-  },
-) {
-  if (alertType === 'critical') return settings.criticalAlerts
-  return settings.warningAlerts
-}

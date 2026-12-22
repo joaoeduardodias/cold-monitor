@@ -4,8 +4,10 @@ import { z } from 'zod'
 
 import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
+import { sendEmailVerification } from '@/utils/email-verification/send-email-verification'
 
 import { BadRequestError } from '../_errors/bad-request-error'
+import { NotFoundError } from '../_errors/not-found-error'
 
 export async function updateProfile(app: FastifyInstance) {
   app
@@ -22,7 +24,7 @@ export async function updateProfile(app: FastifyInstance) {
           body: z.object({
             name: z.string().trim().min(2),
             email: z.email().trim(),
-            avatarUrl: z.url().nullable(),
+            avatarUrl: z.url({ protocol: /^https$/ }).nullable(),
           }),
           response: {
             200: z.object({
@@ -56,7 +58,17 @@ export async function updateProfile(app: FastifyInstance) {
           throw new BadRequestError('E-mail already in use by another account.')
         }
 
-        const user = await prisma.user.update({
+        const currentUser = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { email: true },
+        })
+
+        if (!currentUser) {
+          throw new NotFoundError('User not found.')
+        }
+
+        const emailChanged = currentUser.email !== email
+        const updateUser = prisma.user.update({
           where: {
             id: userId,
           },
@@ -64,6 +76,7 @@ export async function updateProfile(app: FastifyInstance) {
             name,
             email,
             avatarUrl,
+            ...(emailChanged && { emailVerifiedAt: null }),
           },
           select: {
             id: true,
@@ -72,6 +85,21 @@ export async function updateProfile(app: FastifyInstance) {
             avatarUrl: true,
           },
         })
+
+        // A new address must be proven again, and codes already mailed to the
+        // old one (verification or password recovery) must stop working.
+        const user = emailChanged
+          ? (
+              await prisma.$transaction([
+                prisma.token.deleteMany({ where: { userId } }),
+                updateUser,
+              ])
+            )[1]
+          : await updateUser
+
+        if (emailChanged) {
+          await sendEmailVerification(user)
+        }
 
         return reply.send({ user })
       },

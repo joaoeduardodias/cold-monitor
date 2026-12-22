@@ -6,7 +6,9 @@ interface GetInviteResponse {
   invite: {
     id: string
     role: Role
+    // Masked by the API (e.g. jo***@acme.com); use isForCurrentUser to compare.
     email: string
+    isForCurrentUser: boolean
     createdAt: string
     organization: {
       name: string

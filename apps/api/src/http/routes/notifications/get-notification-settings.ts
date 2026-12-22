@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
+import { getUserPermissions } from '@/utils/get-user-permissions'
 
 import { DEFAULT_NOTIFICATION_SETTINGS } from './_defaults'
 
@@ -26,11 +27,11 @@ export async function getNotificationSettings(app: FastifyInstance) {
             200: z.object({
               settings: z.object({
                 emailEnabled: z.boolean(),
-                emailRecipients: z.array(z.email()),
+                emailRecipients: z.array(z.email()).optional(),
                 pushEnabled: z.boolean(),
                 criticalAlerts: z.boolean(),
                 warningAlerts: z.boolean(),
-                emailTemplate: z.string(),
+                emailTemplate: z.string().optional(),
               }),
             }),
           },
@@ -38,25 +39,35 @@ export async function getNotificationSettings(app: FastifyInstance) {
       },
       async (request, reply) => {
         const { slug } = request.params
-        const { organization } = await request.getUserMembership(slug)
+        const { membership, organization } =
+          await request.getUserMembership(slug)
+        const { can } = getUserPermissions(membership.userId, membership.role)
 
-        const settings = await prisma.notificationSettings.findUnique({
+        const stored = await prisma.notificationSettings.findUnique({
           where: {
             organizationId: organization.id,
           },
         })
+        const settings = stored ?? DEFAULT_NOTIFICATION_SETTINGS
+        const alertFlags = {
+          emailEnabled: settings.emailEnabled,
+          pushEnabled: settings.pushEnabled,
+          criticalAlerts: settings.criticalAlerts,
+          warningAlerts: settings.warningAlerts,
+        }
+
+        // Recipients and template are administrative data; the dashboard only
+        // needs the alert flags.
+        if (!can('update', 'Organization')) {
+          return reply.status(200).send({ settings: alertFlags })
+        }
 
         return reply.status(200).send({
-          settings: settings
-            ? {
-              emailEnabled: settings.emailEnabled,
-              emailRecipients: settings.emailRecipients,
-              pushEnabled: settings.pushEnabled,
-              criticalAlerts: settings.criticalAlerts,
-              warningAlerts: settings.warningAlerts,
-              emailTemplate: settings.emailTemplate,
-            }
-            : DEFAULT_NOTIFICATION_SETTINGS,
+          settings: {
+            ...alertFlags,
+            emailRecipients: settings.emailRecipients,
+            emailTemplate: settings.emailTemplate,
+          },
         })
       },
     )

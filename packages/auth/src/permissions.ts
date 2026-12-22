@@ -10,8 +10,12 @@ type PermissionsByRole = (
 ) => void
 
 export const permissions: Record<Role, PermissionsByRole> = {
-  ADMIN: (_user, { can }) => {
+  ADMIN: (user, { can, cannot }) => {
     can('manage', 'all')
+    // Only the owner may end or hand over the organization.
+    cannot(['delete', 'transfer_ownership'], 'Organization', {
+      ownerId: { $ne: user.id },
+    })
   },
   OPERATOR: (_user, { can }) => {
     can(['get', 'read', 'update'], 'Instrument')

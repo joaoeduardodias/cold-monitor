@@ -9,6 +9,7 @@ interface GetProfileResponse {
     createdAt: string
     updatedAt: string
     onboardingCompletedAt: string | null
+    emailVerified: boolean
     memberships: {
       id: string
       role: 'ADMIN' | 'EDITOR' | 'OPERATOR' | 'VIEWER'

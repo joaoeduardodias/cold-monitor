@@ -104,10 +104,14 @@ type User = {
   role: Role
   isActive: boolean
   createdAt: string
+  // The owner and the signed-in user cannot be managed from this list.
+  isProtected: boolean
 }
 
 type UserManagementProps = {
   organizationSlug?: string
+  ownerUserId?: string
+  currentUserId?: string
 }
 
 type Invite = {
@@ -135,7 +139,11 @@ const roleColors: Record<string, string> = {
   editor: 'bg-purple-50 text-purple-700 border-purple-200',
 }
 
-export function UserManagement({ organizationSlug }: UserManagementProps) {
+export function UserManagement({
+  organizationSlug,
+  ownerUserId,
+  currentUserId,
+}: UserManagementProps) {
   const queryClient = useQueryClient()
   const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null)
   const [togglingMemberId, setTogglingMemberId] = useState<string | null>(null)
@@ -168,8 +176,10 @@ export function UserManagement({ organizationSlug }: UserManagementProps) {
         role: member.role,
         isActive: member.isActive,
         createdAt: '—',
+        isProtected:
+          member.userId === ownerUserId || member.userId === currentUserId,
       })),
-    [membersData],
+    [membersData, ownerUserId, currentUserId],
   )
 
   const [newUser, setNewUser] = useState<{
@@ -768,7 +778,8 @@ function UsersTab({
                               <Button
                                 variant="outline"
                                 size="sm"
-                                disabled={isToggling}
+                                disabled={isToggling || user.isProtected}
+                                aria-label={`${user.isActive ? 'Inativar' : 'Ativar'} ${user.name}`}
                               >
                                 {user.isActive ? (
                                   <UserX className="size-4" />
@@ -815,6 +826,8 @@ function UsersTab({
                           <Button
                             variant="outline"
                             size="sm"
+                            disabled={user.isProtected}
+                            aria-label={`Editar ${user.name}`}
                             onClick={() => onEdit(user)}
                           >
                             <Edit className="size-4" />
@@ -830,7 +843,11 @@ function UsersTab({
                               <Button
                                 variant="outline"
                                 size="sm"
-                                disabled={deletingMemberId === user.id}
+                                disabled={
+                                  deletingMemberId === user.id ||
+                                  user.isProtected
+                                }
+                                aria-label={`Remover ${user.name}`}
                                 className="text-red-600 hover:text-red-700"
                               >
                                 <Trash2 className="size-4" />

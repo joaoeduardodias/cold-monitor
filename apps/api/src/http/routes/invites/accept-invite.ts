@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
+import { assertEmailVerified } from '@/utils/email-verification/assert-email-verified'
 
 import { BadRequestError } from '../_errors/bad-request-error'
 import { NotFoundError } from '../_errors/not-found-error'
@@ -50,6 +51,8 @@ export async function acceptInvite(app: FastifyInstance) {
         if (!user) {
           throw new NotFoundError('User not found.')
         }
+
+        assertEmailVerified(user)
 
         if (invite.email !== user.email) {
           throw new BadRequestError('This invite belongs to another  user.')

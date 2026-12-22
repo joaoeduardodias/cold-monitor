@@ -56,9 +56,9 @@ export async function transferOrganization(app: FastifyInstance) {
             },
           },
         })
-        if (!transferToMembership) {
+        if (!transferToMembership?.isActive) {
           throw new BadRequestError(
-            'Target user is not a member of this organization.',
+            'Target user is not an active member of this organization.',
           )
         }
 

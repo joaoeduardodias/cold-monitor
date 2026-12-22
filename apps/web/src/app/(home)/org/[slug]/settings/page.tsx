@@ -1,3 +1,4 @@
+import { organizationSchema } from '@cold-monitor/auth'
 import {
   ArrowLeft,
   Bell,
@@ -11,7 +12,7 @@ import {
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 
-import { ability, getCurrentOrg } from '@/auth/auth'
+import { ability, auth, getCurrentOrg } from '@/auth/auth'
 import { Header } from '@/components/header'
 import { CollectorSetupVideo } from '@/components/onboarding/collector-setup-video'
 import { Button } from '@/components/ui/button'
@@ -68,10 +69,18 @@ export default async function SettingsPage({
   }
 
   const canUpdateOrganization = permissions?.can('update', 'Organization')
-  const canShutdownOrganization = permissions?.can('delete', 'Organization')
 
-  const { organization } = await getOrganization(currentOrg!)
-  const { instruments } = await getInstrumentsByOrganization(currentOrg!)
+  const [{ organization }, { instruments }, { user }] = await Promise.all([
+    getOrganization(currentOrg!),
+    getInstrumentsByOrganization(currentOrg!),
+    auth(),
+  ])
+
+  // Checked against the organization itself: only its owner may shut it down.
+  const canShutdownOrganization = permissions?.can(
+    'delete',
+    organizationSchema.parse(organization),
+  )
 
   return (
     <>
@@ -253,7 +262,11 @@ export default async function SettingsPage({
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <UserManagement organizationSlug={currentOrg ?? undefined} />
+                <UserManagement
+                  organizationSlug={currentOrg ?? undefined}
+                  ownerUserId={organization.ownerId}
+                  currentUserId={user.id}
+                />
               </CardContent>
             </Card>
           </TabsContent>

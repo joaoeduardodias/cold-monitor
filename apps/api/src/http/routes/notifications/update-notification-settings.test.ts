@@ -69,4 +69,18 @@ describe('PUT /organizations/:slug/notification-settings', () => {
     expect(response.statusCode).toBe(204)
     expect(prismaMock.notificationSettings.upsert).toHaveBeenCalledOnce()
   })
+
+  it('returns 401 for editor', async () => {
+    prismaMock.member.findFirst.mockResolvedValue(asMember('EDITOR'))
+    const app = await buildTestApp(updateNotificationSettings)
+    const token = await signToken(app, { sub: uuid('user') })
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/organizations/acme/notification-settings',
+      headers: authHeaders(token),
+      payload,
+    })
+    expect(response.statusCode).toBe(401)
+    expect(prismaMock.notificationSettings.upsert).not.toHaveBeenCalled()
+  })
 })

@@ -36,3 +36,13 @@ export const credentialRateLimit = {
 export const deviceRateLimit = {
   rateLimit: { ...rateLimitDefaults, max: 20 },
 }
+
+// Each request sends an email, so a signed-in user gets only a few per window.
+export const verificationEmailRateLimit = {
+  rateLimit: {
+    ...rateLimitDefaults,
+    max: 3,
+    keyGenerator: ({ headers, ip }: FastifyRequest) =>
+      headers.authorization ? 'auth:' + headers.authorization : 'ip:' + ip,
+  },
+}

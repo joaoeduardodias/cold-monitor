@@ -14,12 +14,16 @@ import {
 
 import websocketPlugin from '@/plugins/fastify-websocket'
 
+import { assertStrongJwtSecret } from '@/utils/assert-strong-jwt-secret'
+
 import { errorHandler } from './error-handler'
 import { swaggerSchemaTransform, swaggerTransformObject } from './swagger'
 import { authenticateWithGoogle } from './routes/auth/authenticate-with-google'
 import { authenticateWithPassword } from './routes/auth/authenticate-with-password'
 import { completeOnboarding } from './routes/auth/complete-onboarding'
 import { createUser } from './routes/auth/create-user'
+import { confirmEmailVerification } from './routes/auth/confirm-email-verification'
+import { requestEmailVerification } from './routes/auth/request-email-verification'
 import { getProfile } from './routes/auth/get-profile'
 import { requestPasswordRecover } from './routes/auth/request-password-recover'
 import { resetPassword } from './routes/auth/reset-password'
@@ -52,11 +56,12 @@ import { updateMember } from './routes/members/update-member'
 import { getNotificationSettings } from './routes/notifications/get-notification-settings'
 import { getAlertReadSignatures } from './routes/notifications/get-alert-read-signatures'
 import { markAlertAsRead } from './routes/notifications/mark-alert-as-read'
-import { sendEmailAlert } from './routes/notifications/send-email-alert'
 import { testEmailNotification } from './routes/notifications/test-email-notification'
 import { updateNotificationSettings } from './routes/notifications/update-notification-settings'
 import { getAuditLogs } from './routes/audit-logs/get-audit-logs'
 import { createOrganization } from './routes/orgs/create-organization'
+import { shutdownOrganization } from './routes/orgs/shutdown-organization'
+import { transferOrganization } from './routes/orgs/transfer-organization'
 import { getMembership } from './routes/orgs/get-membership'
 import { getOrganization } from './routes/orgs/get-organization'
 import { getOrganizations } from './routes/orgs/get-organizations'
@@ -74,6 +79,12 @@ app.register(fastifyCors, {
 })
 
 const isProduction = process.env.NODE_ENV === 'production'
+
+// Development and tests use local secrets; production must refuse to start
+// with one that could be brute-forced or guessed.
+if (isProduction) {
+  assertStrongJwtSecret(env.JWT_SECRET)
+}
 
 app.register(fastifyHelmet, {
   // Swagger UI requires inline scripts only in development.
@@ -124,6 +135,8 @@ app.register(fastifyJwt, {
 })
 
 app.register(createUser)
+app.register(requestEmailVerification)
+app.register(confirmEmailVerification)
 app.register(authenticateWithPassword)
 app.register(authenticateWithGoogle)
 app.register(getProfile)
@@ -137,6 +150,8 @@ app.register(getOrganization)
 app.register(getOrganizations)
 app.register(updateOrganization)
 app.register(createOrganization)
+app.register(shutdownOrganization)
+app.register(transferOrganization)
 
 app.register(getMembers)
 app.register(getMembership)
@@ -155,7 +170,6 @@ app.register(getPendingInvites)
 app.register(getNotificationSettings)
 app.register(updateNotificationSettings)
 app.register(testEmailNotification)
-app.register(sendEmailAlert)
 app.register(getAlertReadSignatures)
 app.register(markAlertAsRead)
 app.register(getAuditLogs)

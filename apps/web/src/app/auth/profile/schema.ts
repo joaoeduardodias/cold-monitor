@@ -7,8 +7,9 @@ export const updateProfileSchema = z.object({
     .string()
     .trim()
     .refine(
-      (value) => !value || z.httpUrl().safeParse(value).success,
-      'Informe uma URL válida para a foto',
+      (value) =>
+        !value || z.url({ protocol: /^https$/ }).safeParse(value).success,
+      'Informe uma URL https válida para a foto',
     )
     .optional(),
 })

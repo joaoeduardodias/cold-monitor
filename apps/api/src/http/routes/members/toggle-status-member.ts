@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { auth } from '@/http/middlewares/auth'
 import { prisma } from '@/lib/prisma'
 import { getUserPermissions } from '@/utils/get-user-permissions'
+import { findManageableMember } from '@/utils/members/find-manageable-member'
 
 import { UnauthorizedError } from '../_errors/unauthorized-error'
 
@@ -45,6 +46,12 @@ export async function toggleStatusMember(app: FastifyInstance) {
             `You're not allowed to update status of this member.`,
           )
         }
+        await findManageableMember({
+          memberId,
+          organization,
+          currentUserId: userId,
+        })
+
         const { status } = request.body
 
         await prisma.member.update({

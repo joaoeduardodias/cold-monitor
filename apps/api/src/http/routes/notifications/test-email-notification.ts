@@ -8,6 +8,7 @@ import { BadRequestError } from '@/http/routes/_errors/bad-request-error'
 import { UnauthorizedError } from '@/http/routes/_errors/unauthorized-error'
 import { sendEmailWithValidation } from '@/lib/email'
 import TestSendEmail from '@/mail/templates/test-send-email'
+import { getUserPermissions } from '@/utils/get-user-permissions'
 
 export async function testEmailNotification(app: FastifyInstance) {
   app
@@ -38,8 +39,9 @@ export async function testEmailNotification(app: FastifyInstance) {
       async (request, reply) => {
         const { slug } = request.params
         const { membership, organization } = await request.getUserMembership(slug)
+        const { cannot } = getUserPermissions(membership.userId, membership.role)
 
-        if (membership.role !== 'ADMIN' && membership.role !== 'EDITOR') {
+        if (cannot('update', 'Organization')) {
           throw new UnauthorizedError(`You're not allowed to test notification e-mail.`)
         }
 

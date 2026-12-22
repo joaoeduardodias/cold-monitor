@@ -79,4 +79,18 @@ describe('POST /organizations/:slug/notification-settings/test-email', () => {
     })
     expect(response.statusCode).toBe(400)
   })
+
+  it('returns 401 for editor', async () => {
+    prismaMock.member.findFirst.mockResolvedValue(asMember('EDITOR'))
+    const app = await buildTestApp(testEmailNotification)
+    const token = await signToken(app, { sub: uuid('user') })
+    const response = await app.inject({
+      method: 'POST',
+      url: '/organizations/acme/notification-settings/test-email',
+      headers: authHeaders(token),
+      payload: { recipients: ['a@b.com'] },
+    })
+    expect(response.statusCode).toBe(401)
+    expect(sendEmailMock).not.toHaveBeenCalled()
+  })
 })

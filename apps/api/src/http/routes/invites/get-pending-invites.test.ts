@@ -38,6 +38,7 @@ describe('GET /pending-invites', () => {
     prismaMock.user.findUnique.mockResolvedValue({
       id: uuid('user'),
       email: 'a@b.com',
+      emailVerifiedAt: new Date(),
     })
     prismaMock.invite.findMany.mockResolvedValue([
       {
@@ -58,5 +59,23 @@ describe('GET /pending-invites', () => {
     })
     expect(response.statusCode).toBe(200)
     expect(response.json().invites).toHaveLength(1)
+  })
+
+  it('returns 403 while the user email is not verified', async () => {
+    prismaMock.user.findUnique.mockResolvedValue({
+      id: uuid('user'),
+      email: 'me@test.com',
+      emailVerifiedAt: null,
+    })
+    const app = await buildTestApp(getPendingInvites)
+    const token = await signToken(app, { sub: uuid('user') })
+    const response = await app.inject({
+      method: 'GET',
+      url: '/pending-invites',
+      headers: authHeaders(token),
+    })
+    expect(response.statusCode).toBe(403)
+    expect(response.json().message).toMatch(/verify your e-mail/i)
+    expect(prismaMock.invite.findMany).not.toHaveBeenCalled()
   })
 })

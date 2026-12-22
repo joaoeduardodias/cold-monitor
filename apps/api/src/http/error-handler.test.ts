@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { buildTestApp } from '@/test/helpers'
 
 import { BadRequestError } from './routes/_errors/bad-request-error'
+import { ForbiddenError } from './routes/_errors/forbidden-error'
 import { NotFoundError } from './routes/_errors/not-found-error'
 import { UnauthorizedError } from './routes/_errors/unauthorized-error'
 
@@ -15,6 +16,9 @@ async function throwingRoutes(instance: FastifyInstance) {
   })
   instance.get('/unauthorized', async () => {
     throw new UnauthorizedError('nope')
+  })
+  instance.get('/forbidden', async () => {
+    throw new ForbiddenError('not yet')
   })
   instance.get('/not-found', async () => {
     throw new NotFoundError('gone')
@@ -46,6 +50,9 @@ describe('errorHandler', () => {
     expect(
       (await app.inject({ method: 'GET', url: '/not-found' })).statusCode,
     ).toBe(404)
+    const forbidden = await app.inject({ method: 'GET', url: '/forbidden' })
+    expect(forbidden.statusCode).toBe(403)
+    expect(forbidden.json()).toEqual({ message: 'not yet' })
   })
 
   it('preserves the status code of plugin errors like rate limiting', async () => {

@@ -25,9 +25,6 @@ export async function authenticateWithGoogle(app: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      // URL para passar no front para fazer o login - url de autorização
-      // https://accounts.google.com/o/oauth2/v2/auth?client_id=1041206287799-u65ib35rlr5kkgi60ds2bdvik835mssl.apps.googleusercontent.com&redirect_uri=http://localhost:3000/api/auth/callback&response_type=code&scope=https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile&access_type=offline&prompt=consent
-
       const { code } = request.body
       const formattedCode = decodeURIComponent(code)
 
@@ -80,12 +77,14 @@ export async function authenticateWithGoogle(app: FastifyInstance) {
         email,
         name,
         picture: avatarUrl,
+        verified_email: isEmailVerifiedByGoogle,
       } = z
         .object({
           id: z.string(),
           email: z.email(),
           name: z.string(),
           picture: z.url().optional().nullable(),
+          verified_email: z.boolean().optional().default(false),
         })
         .parse(googleUserData)
 
@@ -95,12 +94,15 @@ export async function authenticateWithGoogle(app: FastifyInstance) {
         },
       })
 
+      const isExistingUser = Boolean(user)
+
       if (!user) {
         user = await prisma.user.create({
           data: {
             name,
             email,
             avatarUrl,
+            emailVerifiedAt: isEmailVerifiedByGoogle ? new Date() : null,
           },
         })
       }
@@ -113,12 +115,26 @@ export async function authenticateWithGoogle(app: FastifyInstance) {
         },
       })
       if (!account) {
+        // Linking by email is safe only when Google vouches for the address.
+        if (isExistingUser && !isEmailVerifiedByGoogle) {
+          throw new BadRequestError(
+            'Confirme seu e-mail na conta Google para entrar com ela.',
+          )
+        }
         account = await prisma.account.create({
           data: {
             provider: 'GOOGLE',
             providerAccountId: googleId,
             userId: user.id,
           },
+        })
+      }
+      if (isEmailVerifiedByGoogle && !user.emailVerifiedAt) {
+        // A password set before the address was proven may belong to whoever
+        // registered someone else's email; the owner can set a new one.
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { emailVerifiedAt: new Date(), passwordHash: null },
         })
       }
       const token = await reply.jwtSign(

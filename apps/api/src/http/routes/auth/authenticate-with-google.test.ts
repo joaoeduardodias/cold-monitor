@@ -103,4 +103,106 @@ describe('POST /sessions/google', () => {
     expect(prismaMock.user.create).not.toHaveBeenCalled()
     expect(prismaMock.account.create).not.toHaveBeenCalled()
   })
+
+  function mockGoogle(verifiedEmail: boolean | undefined) {
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ access_token: 'tok', token_type: 'Bearer' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          id: 'g-1',
+          email: 'user@google.com',
+          name: 'Google User',
+          picture: null,
+          verified_email: verifiedEmail,
+        }),
+      }) as unknown as typeof fetch
+  }
+
+  async function signInWithGoogle() {
+    const app = await buildTestApp(authenticateWithGoogle)
+    return app.inject({
+      method: 'POST',
+      url: '/sessions/google',
+      payload: { code: 'valid-code' },
+    })
+  }
+
+  it.each([
+    [true, expect.any(Date)],
+    [false, null],
+    [undefined, null],
+  ])(
+    'creates a new user with Google verified_email=%s as verified=%s',
+    async (verifiedEmail, emailVerifiedAt) => {
+      mockGoogle(verifiedEmail)
+      prismaMock.user.findUnique.mockResolvedValue(null)
+      prismaMock.user.create.mockResolvedValue({
+        id: 'user-1',
+        emailVerifiedAt: verifiedEmail ? new Date() : null,
+      })
+      prismaMock.account.findUnique.mockResolvedValue(null)
+      prismaMock.account.create.mockResolvedValue({ id: 'account-1' })
+
+      const response = await signInWithGoogle()
+
+      expect(response.statusCode).toBe(201)
+      expect(prismaMock.user.create.mock.calls[0][0].data.emailVerifiedAt).toEqual(
+        emailVerifiedAt,
+      )
+      expect(prismaMock.user.update).not.toHaveBeenCalled()
+    },
+  )
+
+  it('refuses to link Google to an existing account when Google has not verified the email', async () => {
+    mockGoogle(false)
+    prismaMock.user.findUnique.mockResolvedValue({
+      id: 'user-1',
+      emailVerifiedAt: null,
+    })
+    prismaMock.account.findUnique.mockResolvedValue(null)
+
+    const response = await signInWithGoogle()
+
+    expect(response.statusCode).toBe(400)
+    expect(prismaMock.account.create).not.toHaveBeenCalled()
+  })
+
+  it('verifies an unverified account and drops the password set before verification', async () => {
+    mockGoogle(true)
+    prismaMock.user.findUnique.mockResolvedValue({
+      id: 'user-1',
+      emailVerifiedAt: null,
+      passwordHash: 'hash-set-by-someone',
+    })
+    prismaMock.account.findUnique.mockResolvedValue(null)
+    prismaMock.account.create.mockResolvedValue({ id: 'account-1' })
+
+    const response = await signInWithGoogle()
+
+    expect(response.statusCode).toBe(201)
+    expect(prismaMock.user.update).toHaveBeenCalledWith({
+      where: { id: 'user-1' },
+      data: { emailVerifiedAt: expect.any(Date), passwordHash: null },
+    })
+  })
+
+  it('keeps the password of an already verified account', async () => {
+    mockGoogle(true)
+    prismaMock.user.findUnique.mockResolvedValue({
+      id: 'user-1',
+      emailVerifiedAt: new Date(),
+      passwordHash: 'own-hash',
+    })
+    prismaMock.account.findUnique.mockResolvedValue({ id: 'account-1' })
+
+    const response = await signInWithGoogle()
+
+    expect(response.statusCode).toBe(201)
+    expect(prismaMock.user.update).not.toHaveBeenCalled()
+  })
 })

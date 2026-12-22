@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { credentialRateLimit } from '@/http/rate-limit'
 import { prisma } from '@/lib/prisma'
+import { sendEmailVerification } from '@/utils/email-verification/send-email-verification'
 
 import { BadRequestError } from '../_errors/bad-request-error'
 
@@ -42,33 +43,16 @@ export async function createUser(app: FastifyInstance) {
         throw new BadRequestError('User with same e-mail already exists.')
       }
 
-      const [, domain] = email.split('@')
-
-      const autoJoinOrganization = await prisma.organization.findUnique({
-        where: {
-          domain,
-          shouldAttachUsersByDomain: true,
-        },
-      })
-
       const passwordHash = await hash(password, PASSWORD_HASH_ROUNDS)
 
       const user = await prisma.user.create({
-        select: { id: true },
-        data: {
-          name,
-          email,
-          passwordHash,
-          member_on: autoJoinOrganization
-            ? {
-              create: {
-                organizationId: autoJoinOrganization.id,
-                isActive: false,
-              },
-            }
-            : undefined,
-        },
+        select: { id: true, email: true, name: true },
+        data: { name, email, passwordHash },
       })
+
+      // A failed send is logged by the mailer; the user can ask for a new link.
+      await sendEmailVerification(user)
+
       const token = await reply.jwtSign(
         { sub: user.id },
         { sign: { expiresIn: '7d' } },

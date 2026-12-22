@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label'
 import { getProfile } from '@/http/users/get-profile'
 import { getInitials } from '@/utils/get-initials'
 
+import { EmailVerificationNotice } from '../verify-email/email-verification-notice'
 import { ProfileForm } from './profile-form'
 
 const roleLabels: Record<'ADMIN' | 'EDITOR' | 'OPERATOR' | 'VIEWER', string> = {
@@ -67,6 +68,12 @@ export default async function ProfilePage() {
             </div>
           </div>
         </div>
+
+        {!user.emailVerified && (
+          <div className="mb-6">
+            <EmailVerificationNotice email={user.email} />
+          </div>
+        )}
 
         <div className="grid gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
           <div className="space-y-6">

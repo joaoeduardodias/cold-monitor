@@ -18,6 +18,8 @@ model User {
   createdAt             DateTime          @default(now()) @map("created_at")
   updatedAt             DateTime          @updatedAt @map("updated_at")
   onboardingCompletedAt DateTime?         @map("onboarding_completed_at")
+  // Null until the user proves they own the address; invites require it.
+  emailVerifiedAt       DateTime?         @map("email_verified_at")
   accounts              Account[]
   member_on             Member[]
   organizations         Organization[]
@@ -59,7 +61,7 @@ model Member {
   userId         String       @map("user_id")
   createdAt      DateTime     @default(now()) @map("created_at")
   isActive      Boolean       @default(true) @map("is_active")
-  organization   Organization @relation(fields: [organizationId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user           User         @relation(fields: [userId], references: [id])
 
   @@unique([organizationId, userId])
@@ -120,7 +122,7 @@ model Instrument {
   createdAt              DateTime         @default(now()) @map("created_at")
   updatedAt              DateTime         @updatedAt @map("updated_at")
   organizationId         String           @map("organization_id")
-  organization           Organization     @relation(fields: [organizationId], references: [id])
+  organization           Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   data                   InstrumentData[]
   alertReadLogs          AlertReadLog[]
   joinAsFirstInstrument  JoinInstrument[] @relation("FirstInstrument")
@@ -139,7 +141,7 @@ model InstrumentData {
   updatedAt    DateTime   @updatedAt @map("updated_at")
   userEditData String?    @map("user_edit_data")
   instrumentId String     @map("instrument_id")
-  instrument   Instrument @relation(fields: [instrumentId], references: [id])
+  instrument   Instrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
 
   batchId      String?    @map("batch_id") @db.Uuid
 
@@ -156,8 +158,8 @@ model JoinInstrument {
   isActive           Boolean    @default(true)
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @default(now())
-  firstInstrument    Instrument @relation("FirstInstrument", fields: [firstInstrumentId], references: [id])
-  secondInstrument   Instrument @relation("SecondInstrument", fields: [secondInstrumentId], references: [id])
+  firstInstrument    Instrument @relation("FirstInstrument", fields: [firstInstrumentId], references: [id], onDelete: Cascade)
+  secondInstrument   Instrument @relation("SecondInstrument", fields: [secondInstrumentId], references: [id], onDelete: Cascade)
 
   @@unique([firstInstrumentId, secondInstrumentId], name: "unique_instruments_pair")
   @@map("union_instruments")
@@ -223,6 +225,7 @@ model AlertReadLog {
 
 enum TokenType {
   PASSWORD_RECOVER
+  EMAIL_VERIFICATION
 }
 
 enum AccountProvider {
