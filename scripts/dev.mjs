@@ -4,10 +4,10 @@ import { fileURLToPath } from 'node:url'
 
 import { collectorCommand, devEnvironment } from './dev-config.mjs'
 
-function run(command, args, env) {
+function run(command, args, env, stdio = 'inherit') {
   const child = spawn(command, args, {
     cwd: fileURLToPath(new URL('../', import.meta.url)),
-    stdio: 'inherit',
+    stdio,
     env,
   })
   child.on('exit', (code, signal) => {
@@ -18,7 +18,12 @@ function run(command, args, env) {
 if (process.argv[2] === 'collector') {
   const native = collectorCommand(process.platform, process.env)
   if (native) {
-    run(native.command, ['run', '--project', 'apps/collector/native/Desktop'], native.env)
+    run(
+      native.command,
+      ['run', '--project', 'apps/collector/native/Desktop'],
+      native.env,
+      native.stdio,
+    )
   } else {
     console.log('O coletor nativo requer Windows ou WSL.')
   }

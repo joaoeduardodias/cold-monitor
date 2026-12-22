@@ -57,3 +57,9 @@ test('starts the native collector in Windows and passes both endpoints through W
   assert.equal(wsl.command, 'dotnet.exe')
   assert.equal(wsl.env.WSLENV, 'EXISTING:COLLECTOR_API_BASE_URL:COLLECTOR_WS_URL')
 })
+
+test('detaches stdin in WSL so dotnet.exe never waits for a terminal reply', () => {
+  const wsl = collectorCommand('linux', { WSL_DISTRO_NAME: 'Ubuntu' })
+  assert.deepEqual(wsl.stdio, ['ignore', 'inherit', 'inherit'])
+  assert.equal(collectorCommand('win32', {}).stdio, 'inherit')
+})

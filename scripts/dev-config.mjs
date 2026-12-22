@@ -51,6 +51,9 @@ export function collectorCommand(platform, env) {
   const variables = [env.WSLENV, 'COLLECTOR_API_BASE_URL', 'COLLECTOR_WS_URL']
   return {
     command: wsl ? 'dotnet.exe' : 'dotnet',
+    // WSL interop queries the cursor position when stdin is a terminal and
+    // blocks forever inside Turbo's TUI, which never replies.
+    stdio: wsl ? ['ignore', 'inherit', 'inherit'] : 'inherit',
     env: wsl ? { ...env, WSLENV: variables.filter(Boolean).join(':') } : env,
   }
 }
