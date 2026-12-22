@@ -25,7 +25,7 @@ Regressão coberta de forma durável em `apps/web/e2e/onboarding-tour.spec.ts`
 banco). Rodar com a stack de pé:
 
 ```bash
-E2E_EMAIL=johndoe@acme.com E2E_PASSWORD=123456 E2E_ORG_SLUG=acme-admin \
+E2E_EMAIL=johndoe@acme.com E2E_PASSWORD="$SEED_USER_PASSWORD" E2E_ORG_SLUG=acme-admin \
   pnpm --filter web test:e2e
 ```
 
