@@ -17,5 +17,6 @@
     "sitrad",
     "Sitrad",
     "uuid"
-  ]
+  ],
+  "remote.autoForwardPortsFallback": 0
 }
