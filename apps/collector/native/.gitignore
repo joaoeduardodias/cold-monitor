@@ -3,3 +3,4 @@ obj/
 dist/
 config.json
 !Collector.sln
+.vs/
